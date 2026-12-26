@@ -1,0 +1,24 @@
+# Only source files, docs, public synthetic tests and default ROI configs belong in Git.
+*
+!/.gitignore
+!/.gitattributes
+!/pyproject.toml
+!/README.md
+!/vodpipe/
+!/vodpipe/*.py
+!/tests/
+!/tests/*.py
+!/examples/
+!/examples/*.py
+!/docs/
+!/docs/*.md
+!/profiles/
+!/profiles/*.json
+**/__pycache__/
+*.local.py
+*.local.json
+/local/
+/.env*
+/.venv/
+/build/
+/dist/
