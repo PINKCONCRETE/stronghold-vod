@@ -2,12 +2,14 @@ from __future__ import annotations
 import json
 import math
 import time
+from collections import Counter
 from pathlib import Path
 import cv2
 from .vision import Scanner, Studio, ROI, config
-from .io import field_id, jsonl, records, load, valid_id
+from .templates import Library
+from .io import field_id, jsonl, records, load, save, valid_id
 
-SCHEMA=1
+SCHEMA=2
 
 
 def video(path):
@@ -50,12 +52,20 @@ def check_jobs(jobs):
         raise ValueError("No matching windows")
 
 
-def scan(jobs,root,out,hz=10,ocr=True,roi=None):
+def scan(jobs,root,out,hz=10,ocr=True,roi=None,controls=None,settings=None):
     check_jobs(jobs)
+    if settings and not controls:
+        raise ValueError("Supply --controls together with --settings")
+    bank=Library(controls,settings) if controls else None
     reader=Studio(root,ocr=ocr)
+    if bank:
+        reader.labels=bank.labels
+        if any(row["name"] not in reader.names for row in bank.labels.rows.values()):
+            raise ValueError("A reviewed card name is not in the local dictionary")
     profile=config(roi if roi is not None else ROI)
-    profile_id=field_id([SCHEMA,reader.identity(),profile,hz,ocr,
-                         [field_id(load(Path(__file__).parent/f)) for f in ("vision.py","scan.py")]])
+    helpers=("vision.py","scan.py","digits.py","templates.py","controls.py","faces.py")
+    profile_id=field_id([SCHEMA,reader.identity(),profile,hz,ocr,bank.identity if bank else None,
+                         [field_id(load(Path(__file__).parent/f)) for f in helpers]])
     path,cap=None,None
     rows=[]
     start_time=time.perf_counter()
@@ -65,25 +75,33 @@ def scan(jobs,root,out,hz=10,ocr=True,roi=None):
             fstat=f.stat()
             key=field_id([profile_id,w,fstat.st_size,fstat.st_mtime_ns])
             target=Path(out)/"cache"/(key+".jsonl")
-            if target.is_file():
+            states=target.with_suffix(".states.json")
+            faces=target.with_suffix(".faces.json")
+            if target.is_file() and states.is_file() and (not bank or faces.is_file()):
                 samples=records(target)
+                counts=json.loads(load(states))
             else:
                 if path!=f:
                     if cap is not None:
                         cap.release()
                     cap=video(f)
                     path=f
-                sc=Scanner(reader,profile)
+                sc=Scanner(reader,profile,bank)
+                counts=Counter()
                 samples=[]
                 for t,im in sample(cap,float(w["start"]),float(w["end"]),hz):
                     row=sc.scan(im,t)
+                    counts[sc.state]+=1
                     if row is not None:
                         samples.append(row)
                 jsonl(target,samples)
+                if bank:
+                    save(faces,json.dumps(sc.faces.repeated()))
+                save(states,json.dumps(counts))
             print("G%02d R%02d"%(w["game"],w["round"]),len(samples),"shop frames",
                   round(time.perf_counter()-start_time,1),"s",flush=True)
             rows.append(dict(game=w["game"],round=w["round"],source=w["source"],key=key,
-                             profile=profile_id,frames=len(samples),hz=hz))
+                             profile=profile_id,frames=len(samples),hz=hz,views=counts))
     finally:
         if cap is not None:
             cap.release()

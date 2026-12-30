@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>复奏 · 整备轨迹复核</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1118;--panel:#121b26;--edge:#283849;--text:#edf3f8;--muted:#9baec2;--mint:#77e4ce;--blue:#9cc4ff;--warn:#ffca86;--active:#1c3639;--font:system-ui,"Microsoft YaHei UI",sans-serif;--num:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 var(--font);font-variant-numeric:tabular-nums}
+main{margin:0 auto;max-width:1390px;padding:32px 4% 52px}
+header,.line,.switches,.top,.tools,.actions,footer,.go,.selector,.ghead,.row,.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.top,.line,footer,.ghead,.tools,.row{justify-content:space-between}
+header{margin-bottom:19px}.mark{font:600 12px var(--num);letter-spacing:.15em;color:var(--mint)}
+.mark:before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--mint);border-right-width:5px;transform:skew(-16deg);margin-right:12px;vertical-align:-2px}
+h1{font-size:clamp(24px,3.1vw,36px);letter-spacing:.015em;margin:8px 0 2px;line-height:1.25}
+h2{font-size:17px;margin:0}h3{font-size:16px;margin:0}p{margin:5px 0}
+small,.muted,footer{color:var(--muted);font-size:12.5px}
+button,a,input,select{font:inherit;border-radius:7px;color:inherit;transition:background-color .12s,border-color .12s}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select,.btn{border:1px solid var(--edge);background:#141f2c;padding:7px 12px;cursor:pointer}
+button:hover,.btn:hover{background:#223244;border-color:#47647c;text-decoration:none}
+button.on{color:var(--mint);border-color:#3b8078;background:var(--active)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+strong,b{font-weight:600}em{font-style:normal;color:var(--warn)}
+.btn.main{color:#101f23;background:var(--mint);border-color:transparent;font-weight:600}
+.btn.main:hover{background:#a5f3e0}
+.selector{border-top:1px solid var(--edge);padding:17px 0 14px}
+.selector .hint{margin-left:auto;color:var(--muted);font-size:13px}
+.metrics{display:grid;grid-template-columns:1.22fr repeat(3,1fr);gap:12px;margin-bottom:16px}
+.metric,.box,.panel{background:var(--panel);border:1px solid var(--edge);border-radius:11px;padding:17px 18px;min-width:0}
+.metric{display:flex;flex-direction:column;gap:6px}
+.metric .label{display:flex;align-items:center;gap:10px;color:#c1ccdc}
+.metric:first-child{border-color:#345758;background:linear-gradient(130deg,#173133,#13202c)}
+.big{font:600 clamp(21px,2.3vw,31px) var(--num);letter-spacing:-.035em}
+.metric small{margin-top:auto}.big span{font-size:.60em;color:var(--muted);font-weight:500;letter-spacing:0}
+.mainGrid{display:grid;grid-template-columns:minmax(270px,30%) minmax(0,1fr);align-items:start;gap:16px}
+.aside{display:grid;gap:12px;min-width:0}.stack{display:grid;gap:10px}
+.game{padding:12px 14px;background:#0f1822;border:1px solid #243547;border-radius:9px}
+.ghead button{padding:0;border:0;background:none;color:var(--text);font-size:15px;font-weight:600}
+.ghead button:hover{color:var(--mint)}
+.ghead small{margin-left:8px;font-size:12px}.go{gap:9px;margin-top:6px;font-size:12.5px}
+.bar{display:flex;height:5px;overflow:hidden;border-radius:4px;background:#304052;margin:9px 0}
+.bar i{display:block;background:#51bfb4}.bar i+i{background:var(--blue)}
+.box .line,.tools{margin-bottom:13px}.tools h2 span{font:15px var(--num);color:var(--mint);padding-left:8px}
+.box p,.legend{font-size:13px;color:var(--muted)}
+.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:11px;font-size:12px}
+.dot:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot);margin-right:6px}
+.panel{padding:18px 19px}.tools .actions{min-width:0;flex:1;justify-content:flex-end}.tools select{width:184px}
+.row{font-size:13px;padding:6px 0;gap:6px}
+.row b{font:14px var(--num);color:var(--text)}
+.tabs{gap:6px;margin-bottom:12px}.tabs button{font-size:13px;padding:6px 9px;display:flex;gap:7px;align-items:center}
+.tabs button span{color:var(--muted);font:13px var(--num)}.tabs .on span{color:var(--mint)}
+.tabs button.warn:not(.on){color:var(--warn)}
+select,input{min-height:33px;font-size:13px;padding:5px 9px}
+input{width:min(195px,100%);cursor:text}
+input::placeholder{color:#91a3b8}select{max-width:100%}
+#why{font-size:13px;color:#a9bdd3;margin-bottom:12px;min-height:19px}
+.table{border-top:1px solid var(--edge)}
+.entry{display:grid;grid-template-columns:74px minmax(110px,1fr) minmax(125px,1.06fr) 93px;align-items:center;gap:10px;padding:12px 6px;color:var(--text);border-bottom:1px solid var(--edge);border-radius:0;overflow-wrap:anywhere}
+.entry:hover{background:#192938;text-decoration:none}
+.entry strong,.entry small{display:block}.entry small{font-size:12px;margin-top:2px;line-height:1.55}
+.entry .id,.stamp,.mono{font-family:var(--num);font-size:13px}
+.entry .id{color:#b8cbe0}.stamp{text-align:right;color:var(--blue)}
+.entry .what{font-size:13px;color:#ced9e5}
+.entry .tag{color:var(--mint)}.entry .tag.warn{color:var(--warn)}
+#more{text-align:center;margin:14px 0 0}
+#more:empty{display:none}.empty{padding:45px 8px;text-align:center;color:var(--muted)}
+#checks:empty{display:none}
+.check{display:block;padding:9px 0;border-bottom:1px solid var(--edge)}
+.check:last-child{border-bottom:0;padding-bottom:0}
+.check small{display:block}.check span{color:var(--warn);margin-right:8px}
+footer{margin-top:19px;gap:14px}footer p{max-width:800px}
+details summary{cursor:pointer;color:#c8d6e4;font-weight:600}details p{line-height:1.8;margin-top:9px}
+[hidden]{display:none!important}
+@media(max-width:1040px){main{padding:23px 3% 40px}.metrics{grid-template-columns:1fr 1fr}.mainGrid{grid-template-columns:minmax(250px,30%) minmax(0,1fr)}.entry{grid-template-columns:58px minmax(0,1fr) minmax(0,1fr) 76px;gap:6px}.entry .id,.stamp{font-size:12px}.box,.panel{padding:14px}.mainGrid{gap:11px}}
+@media(max-width:840px){.mainGrid{display:flex;flex-direction:column}.aside,.panel{width:100%}.aside{order:2;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}.panel{order:1}.selector .hint{width:100%;margin-top:1px}.stack{gap:8px}.selector{gap:6px}.selector button,.switches a{padding:6px 10px}}
+@media(max-width:560px){main{padding:22px 12px}.metrics{gap:8px}.metric{padding:12px;gap:5px}.metric small,.metric .label{font-size:12px}.tools{align-items:flex-start}.tools .actions{width:100%;gap:6px}.tools input{flex:1;width:120px;min-width:70px}.tools select{max-width:54%}.tabs button{font-size:12px;padding:6px;gap:4px}.entry{grid-template-columns:56px 1fr 79px;align-items:start;gap:4px 6px}.entry .what{grid-column:2/4}.entry .stamp{grid-column:3;grid-row:1}.entry .what small{display:inline;margin-left:6px}.entry .id{grid-row:span 2}.panel{padding:13px 11px}.box{padding:14px}.big{font-size:22px}}
+@media(max-width:840px){.tools .actions{flex:initial}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="mark">REPRISE　/　LOCAL REVIEW</div>
+ <h1>复奏 · 整备轨迹复核</h1>
+ <p class="muted" id="subtitle"></p></div>
+ <div class="switches"><a class="btn" href="#guide">怎么看</a><a class="btn main" href="prep_timeline.all.jsonl" download>全部待核轨迹 ↓</a></div>
+</header>
+<nav class="selector" id="scope" aria-label="选择样本"></nav>
+<section class="metrics" id="metrics" aria-label="识别概览"></section>
+<div class="mainGrid">
+ <aside class="aside">
+  <section class="box"><div class="line"><h2>按局回看</h2><small>原片与队列同步</small></div><div id="games" class="stack"></div>
+   <div class="legend"><span class="dot" style="--dot:#51bfb4">原识别接入</span><span class="dot" style="--dot:#9cc4ff">队列补回</span><span class="dot" style="--dot:#34495e">其余拖动</span></div>
+  </section>
+  <section class="box"><div class="line"><h2>其他动作</h2><small>当前样本</small></div><div id="stats"></div></section>
+  <section class="box" id="checks"></section>
+  <details class="box" id="guide"><summary>计数口径与复核方法</summary>
+   <p>先选一类记录。点击任一行可打开该局原片，跳到触发时刻。用「操作前」「操作后」检查格位，点击卡片看同一实例的其他动作。</p>
+   <p>干员拖动包含原始移动和未分类拖动。只计起点、落点和主动方都能关联的动作。换位被动方随卡移动，不另加一次点击。物品整理单列。</p>
+   <p>开战对照只比较开战能辨认的干员格。另列整备有推断但开战不可读的位置。朝向与姓名分别检查。拿盾转向可能由战斗触发。</p>
+   <p>「待核」包含线索与不完整意图。合成属于自动结算。屏幕位置、本地卡号和候选朝向不能当成引擎坐标或服务器 UID。各筛选项可能重叠。</p>
+   <p>复核页只在本机连接原片。导出包括所有样本，仍需人工确认，不包含录像路径或视频。</p>
+  </details>
+ </aside>
+ <section class="panel">
+  <div class="tools"><h2>逐条回看 <span id="total" aria-live="polite"></span></h2><div class="actions"><select aria-label="全部筛选类型" id="kind"></select><input id="find" type="search" placeholder="搜索干员、物品、卡号" aria-label="搜索干员、物品、卡号"></div></div>
+  <div class="tabs" id="tabs"></div>
+  <p id="why"></p>
+  <div class="table" id="rows"></div><div id="more"></div>
+ </section>
+</div>
+<footer><p>显示的是规则关联数和开战对照结果。动作是否发生、人物与方向是否正确，需要再看录像确认。</p><a href="#guide" id="guideLink">查看口径 ↘</a></footer>
+</main>
+<script type="application/json" id="data">/*INPUT*/</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), {games,archive}=JSON.parse($("data").textContent);
+function downloadLines(text,filename){
+ const url=URL.createObjectURL(new Blob([text],{type:"application/x-ndjson;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download=filename;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+document.querySelector(".btn.main").onclick=e=>{e.preventDefault();downloadLines(games.map(g=>archive[g.game]).join(""),"prep_timeline.all.jsonl")};
+const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label!=null)n.textContent=label;if(cls)n.className=cls;return n};
+const btn=(text,onClick,cls)=>{const n=el("button",text,cls);n.type="button";n.onclick=onClick;return n};
+function link(text,url,cls,download=false){
+ const a=el("a",text,cls);a.href=url;
+ if(download)a.download="";else{a.target="_blank";a.rel="noopener noreferrer"}
+ return a
+}
+const pad=x=>String(x).padStart(2,"0");
+const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(pad).join(":");
+const scopes=new Map([["main","主样本"]]);
+if(games.some(g=>g.separate)){scopes.set("compare","对照样本");scopes.set("all","全部样本")}
+for(const g of games)scopes.set("g"+g.game,"第 "+g.game+" 局");
+const types={itemSource:"物品来源线索",sourceReview:"来源与操作复核",itemFollowup:"松手后复核",sourcePart:"连续拖动片段",loose:"拖动缺证据",inplace:"原格选向",idle:"重复或未生效",possible:"出售缺弹窗",unboundSale:"出售对象未核实",saleKept:"弹窗后原卡仍在",rapidSale:"收卡后立即卖出",pairedSwap:"同一面板再次拖动",receiptSlot:"补查购买落点",continuedSale:"出售框重叠",salePrior:"队列核实出售",indirect:"精锐间接定位",pending:"精锐落点未定",unknownGear:"物品结果待核",discontinuity:"中间缺帧",unread:"购买未读名",uncertain:"商店变化未定",conflict:"方向冲突",pair:"互换主动方未定",
+ rescue:"补回拖动",turn:"原地转向",swap:"干员互换",linked:"已关联拖动",sold:"出售关联实例",promotion:"全部合成",trackedGear:"装备与消耗",trackedTemp:"物品换位",
+ panelName:"详情框补名",refill:"物品同费补位",upper:"高台装备",replace:"装备替换弹窗",
+ changedGear:"替换结果有证据",
+ shopCheck:"商店补查",buyRecovered:"补回购买",buyName:"购买补名",linkedBuy:"已记录的购买",recheck:"拖动补查",
+ bonus:"补回合成",rewardLink:"奖励关联补查",unknownReward:"奖励来源待核",quickSale:"快速出售",
+ fieldSale:"场上出售补查",resumed:"地图预览前后",coupon:"促销券三选一",inferredMerge:"推断成分待核",
+ bondUse:"盟约与目标补查",crossedHand:"备战区图案互换",shelfDrop:"物品栏松手补查",
+ itemIcon:"物品图标补名",useReceipt:"消耗与后续效果",
+ dragTitle:"详情字形与换回",
+ handLanding:"备战区与场上互换复核",
+ itemDetail:"物品详情与到账",
+  queued:"连锁奖励顺序待核",onSale:"售出后招募",
+  checkout:"末笔购买补查",
+  beforeRoll:"货架变化前的购买",roll:"刷新补查",rollCost:"刷新费用待核",notRoll:"排除主动刷新",
+  possibleCredit:"奇迹可能返还免费刷新",
+  rollContext:"扣款与商店动画复核",
+  buyBalance:"购买补名，结算待核",
+  gearMerge:"领取奖励时合成装备",delayedGear:"占格至下回合",
+  plaqueCheck:"阶数牌遮挡复核",
+  handGlow:"折叠时备战区亮起",
+  selfAim:"原地选向复核",
+  stationary:"原位小人复核",
+  briefHand:"快速整理备战栏",
+  pocketCheck:"装备格交叉核对",
+  gearGap:"先前装备有断点",
+  gearEdge:"跨回合装备减少",
+  tokenMove:"召唤物移动",tokenBoard:"召唤物棋盘坐标",tokenCheck:"召唤物面板待核",
+  tokenFacing:"召唤物朝向证据",
+  aimCheck:"方向二次复核",aimClash:"方向环与箭头不符",
+  releasePath:"松手轨迹补判",
+  boardCell:"已换算棋盘坐标",mirroredBoard:"首领战镜像换算",noBoardDir:"棋盘朝向待核",customTier:"自选干员阶数复核",
+  cursorSale:"间接出售待核",
+ guard:"可移动盾牌相关",rack:"物品栏加密复查",cross:"同阶物品互换",steadyGear:"物品未见生效",barTarget:"装备条推断目标",briefGear:"物品短暂落点",
+ wideTray:"折叠时的物品栏",pointedMove:"按下与落点复查",handDrop:"同费上场与补位",
+ settled:"落地后复查",overflowUnit:"满手牌挤出",handMerge:"备战区合成复查",
+ usedEffect:"消耗品效果复查",
+ redButton:"替换键变为确认",refillBanner:"满栏自动补位",
+ gearTitle:"物品待核 · 名称",gearShelf:"物品待核 · 原位或落点",gearTarget:"物品待核 · 目标",gearEffect:"物品待核 · 效果",
+ briefReady:"按钮补查",directReady:"可能准备 · 直接转场",lockOnly:"仅见锁定画面",cancelReady:"取消准备",
+ ice:"冰层补查",unfreeze:"解冻",
+ panelRestore:"蓝色地形拖动补查",readySeries:"连续切换准备",
+ browsed:"三选一改选",
+ "g.levelUp":"升本","g.buy":"购买","g.freeze":"冻结与解冻","g.refresh":"刷新","g.reward":"奖励","g.choice":"面板选择","g.band":"开局策略","g.ready":"准备与取消","g.move":"全部移动候选","g.equip":"全部装备候选","g.sell":"全部出售候选",clue:"仅有线索",all:"全部记录"};
+const quick=["loose","inplace","idle","possible","unboundSale","continuedSale","saleKept","rapidSale","receiptSlot","pairedSwap","salePrior","cursorSale","indirect","pending","unknownGear","unknownReward","queued","rollCost","discontinuity","rescue","turn","g.levelUp","sold","quickSale","promotion","bonus","rewardLink","onSale","trackedGear","trackedTemp","guard","settled","overflowUnit","handMerge","handDrop","pointedMove","wideTray","rack","cross","barTarget","briefGear","steadyGear","itemSource","sourceReview","itemFollowup","sourcePart","recheck","shopCheck","buyRecovered","checkout","beforeRoll","roll","notRoll","all"];
+const notes={ guard:"盾牌也带 IV 费用牌。按图案和与涤火杰西卡的相邻关系复查，不计为第二位干员。",
+ settled:"只在下一次操作前复查。对照按下格和选向位置，等落地特效消退，再看双方小人、盾牌或溢出提示。",
+ stationary:"拖动前后的小人和等级牌仍在相同格子。未证明换位或转向时，只保留画面证据。",
+ overflowUnit:"十格手牌都没有变化，拖动后新增红色无法放置提示。单独记录被挤出的干员，看到实际去向前不给它分配格位。",
+ handMerge:"检查备战区合成前后的费用牌和稍后重新出现的小人。来源卡和精锐落点分开记录。",
+ wideTray:"商店折叠时物品栏会放大。结合放大后的槽位、费用牌和图标确认，整排变暗时统一校正亮度。",
+ pointedMove:"标题被遮挡或方向框短暂出现时，结合起点、落点、前后小人模板和队列复查。朝向证据不足时留空。",
+ handDrop:"上场后备战格仍显示同费。区分与场上干员互换、原格自动补位。后者仅记录上场，不把补位物当成原干员。",
+ recheck:"复查准备键被挡、连拖共用帧和方向框边缘。进入一条记录可跳转到对应的原片证据。",
+ bonus:"核对购买扣款、物品消耗或奖励选择，再查原有普通卡与后续招募。通讯机的第三张为推断，每次自动合成只记一次。",
+ queued:"两次合成与随后的两次特殊招募共用一组。画面无法确认一一对应顺序。",
+ onSale:"售出吉星后立即出现特殊招募。三个选项的阶数须符合被出售卡的精锐状态。",
+ checkout:"最后一笔钱花完后，核对同一卡槽的购买确认、扣款、售罄和其他槽的卡面。",
+ beforeRoll:"复查从确认购买到卡槽售罄的短暂间隔。先扣购卡费，紧接着的刷新单独判断。",
+ cursorSale:"没有看清出售框。核对指针停留、同名卡离开原格和到账 1 金。原始线索保留，出售仍需复核。",
+ roll:"核对变动卡槽、冻结按钮、资金与免费次数，分开记录购买和紧随其后的刷新。",
+ notRoll:"初扫标成刷新的变化。货架原样返回、按钮切换、单独购买和物品自动换牌都从主动刷新中剔除。",
+ rollCost:"初扫疑似刷新，换牌或扣费证据仍有缺口。FREE 连续可见时保留原始次数。",
+ possibleCredit:"免费次数维持在 1，商店多格换牌且队列里至少有两名不同的奇迹干员。可能消耗后立即返还，仍未确认付款方式。",
+ rollContext:"核对遮挡前的余额、售罄格重新出现商品的时刻，以及已记录的冻结或奖励确认。只有独立扣款和换卡同时成立才补记付费刷新。",
+ buyBalance:"已检出的购买有多帧卡面和售罄证据。资金或免费次数另有变化，只补商品名，实际结算仍需人工核对。",
+ gearMerge:"奖励与身上已穿戴的同名普通装备合成。核对原持有者、装备条和金色装备落点，保留一次领奖输入。",
+ plaqueCheck:"拖动前后多出一个阶数牌。用多帧小人和已有编号核对原地干员，或确认被换下的干员回到手牌。",
+ handGlow:"拖起干员时备战区出现青色高亮。已核对本人控件和前后站位，高亮帧本身不用于认人。",
+ selfAim:"指针起点和方向框都在原格。已对照原朝向和松手亮边，方向改变才记为转向。原方向不可见时只记录新朝向。",
+ briefHand:"初扫仅一帧拖动。补查前后连续画面、指针起点、两格费用牌和已有干员队列。",
+ pocketCheck:"干员仍在落地或被特效遮挡。核对刚移动的实例或小人，再看空装备格悬停、原物品离开和装备条新增。",
+ gearGap:"原装备记录与当前实见不符。只核对本次操作，旧装备的去向和变化原因仍需复查。",
+ gearEdge:"在相邻整备段复核同一干员的装备条，每回合集中在首条队列记录。只更新件数，保留原装备备查。",
+ tokenMove:"召唤物详情标题、指针起点、费用牌变化和在场召唤者相符。只标本次移动，不编造朝向。",
+ tokenBoard:"已根据棋盘视角换算召唤物的落点。召唤者归属、方向和合法性仍需确认。",
+ tokenCheck:"看到了召唤物面板，但缺少足够的移动证据。列为观察，不生成动作。",
+ tokenFacing:"召唤物部署或移动时，方向环的连续亮边、指针与同一落点的多帧箭头一致。",
+ boardCell:"本局实例已落到画面格子。展开记录可以同时查看屏幕位置、引擎行列和方向。仍需核对地图和合法动作。",
+ aimCheck:"回看松手前后的方向环，比较亮边两臂和邻近背景。只亮一帧时再核对指针或落地箭头。",
+ aimClash:"方向环与小人脚下的橙色箭头不一致。请看方向选择和落地两段证据，方向字段暂时留空。",
+ releasePath:"有两种情况需要回看。快速拖动时只拍到方向框和指针，或松手前亮边与指针一致，落地后却有疑似地砖或光效的反向橙色区域。",
+ mirroredBoard:"首领战镜像已用物品栏和跨回合队列共同核对。屏幕左右方向互换，上下不变。",
+ noBoardDir:"已有引擎落点，方向环或落地箭头证据不足。方向字段留空。",
+ customTier:"自选池的同一干员可能有不同阶数，按本次操作前后两次费用牌和同一个实例核对。",
+ delayedGear:"物品被拖到对应装备栏，装备条实际增加。到下回合再清除这件装备，不据此推断精锐已经完成。",
+ quickSale:"出售后立即消费可能让首尾金币相同。点开核对原格、短暂出售框和金币到账。",
+ browsed:"连续浏览两张或更多卡片，最后确认的选项与新出现的小人一致。",
+ rewardLink:"同一选项组被短暂遮挡时保留所有观察段，只把最终点选计为玩家动作。",
+ unknownReward:"已看到点选，但还不能确定面板是由哪次操作触发的。",
+ resumed:"打开地图预览后回到同一组三张牌。保留前后两段，最终领取只记一次。",
+ fieldSale:"核对场上原格、出售按钮、其他格不变和金币到账。部分按钮只出现一帧。",
+ coupon:"从物品三选一回到实际消耗的促销券。同一回合获得新券再使用也保留独立编号。",
+ inferredMerge:"第三张卡由装备或售出效果推断，或本地卡表缺少合成规则。打开记录核对每条依据。",
+ shopCheck:"商品名、确认框、售价、扣款和售罄分开判定。名称只来自读清的卡面或模板。商店格按画面从左至右计数。",
+ buyRecovered:"同一格出现确认和售罄，价格与扣款一致，其他格位保持不变。仅加入待核购买候选。",
+ buyName:"原先有购买记录。这次用多帧一致的商品名补全，保留原来的读数和时间。",
+ linkedBuy:"已由合成或奖励衔接记录的购买，此处保留原始线索，不再增加购买次数。",
+ uncertain:"画面中有商店变化，仍缺少可靠的支付、确认或卡面证据。",
+ loose:"先看拖起和松手的画面。起落点、费用牌或朝向证据不足，队列保留原记录。",
+ inplace:"看到原格选向，缺少可比较的前后朝向。回看方向框和落地箭头。",
+ idle:"可能是按住后取消、重复选择同方向，或画面保持不变。这些记录未计入移动。",
+ saleKept:"弹窗前余额已增加。原格前后仍是同一名干员，保留观察，不计出售。",rapidSale:"两次操作之间至少三帧能看到新手牌，随后原格清空、余额增加。",receiptSlot:"补查确认框、扣款与售罄后，通过手牌或物品栏唯一新增格位关联。",pairedSwap:"首次部署与本次拖动的详情框相同，队列编号、小人和落地箭头相符。",continuedSale:"前一张卡的收入落在下一张出售框首帧。前后两张各有独立离场证据，这帧不再计作一笔。",unboundSale:"可见出售提示，缺少独立的卡位或收入证据。保留为观察，不生成出售候选。",salePrior:"结合完整手牌、弹窗与收入，或在连续出售的两次点击间核对离场格。",possible:"只看到收入或原格减少，缺少有效出售框。没有生成新的出售动作。",
+ indirect:"从唯一剩余格、后续拖动或延迟收据定位精锐。请回看触发来源和精锐落点。",
+ pending:"已发现结算线索，尚未关联到精锐落点。请检查原有份数、收据和合成后的画面。",
+ unknownGear:"物品拖动后未能确认使用目标或换位。悬停、撤销和替换窗口都可能出现。",
+ steadyGear:"拖动前后的物品图案相同，也未见新增装备条。保留为观察，不能断言玩家取消了操作。",
+ itemSource:"从商店、干员特质或阵营跨档找到相关线索。来源本身不能证明使用。",
+ sourceReview:"来源触发了短片复核。查看物品栏、指针、装备格或资金的对应变化。",
+ itemFollowup:"核对松手前的目标及界面稳定后的装备格、资金和物品栏。未生效的拖动只保留观察。",
+ sourcePart:"拖动中出现多次标题，按住期间只记观察。最终操作见松手记录。",
+ usedEffect:"核对拖起位置、物品移除和目标干员，再看效果。人事部记录带来的商店变化不重复算成主动刷新。",
+ redButton:"一侧按钮变为确认销毁，卡框变红，另一侧仍为替换。可据此复查选中了哪件装备，仍要分别核对物品栏和目标。",
+ refillBanner:"核对溢出和满栏提示。旧图标可能延迟消失，首领战左侧物品栏的首格也可能被遮挡。请复核原格和其他四格的变化。",
+ itemIcon:"原名缺失或只出现一帧。两帧物品图标在其他录播中指向相同名字，请同时核对物品栏与目标。",
+ useReceipt:"检查物品消耗、替换键和后续效果。拟态物质要能连到同一次合成，人事部记录会触发特殊刷新。",
+ dragTitle:"核对拖起时的详情标题和原格。名字一致时还要看松手方向与前后两格，才能判定互换。连续换回时分别查看两次操作。",
+ handLanding:"同费互换不改变费用牌。对照备战区和场上两格松手前的图案，再看松手后的三帧。两格都没变时不记为互换。",
+ itemDetail:"详情框确认物品名，原格和装备栏确认去向。金币类消耗品还需核对到账前后的稳定余额和接收干员。",
+ cross:"两个格子的阶数没变。用两组图案交叉匹配确认互换，再按拖起前的指针停留确定起点。",
+ briefReady:"准备与取消准备按钮短暂切换。加密采样核对了前后状态。",
+ directReady:"点击线索来自准备键上的指针停留、仍亮的常规倒计时和随即出现的锁定箭头。没有等待画面，需要人工核实。",
+ lockOnly:"出现锁定箭头。无法区分快捷键、倒计时结束或转场，未记为准备操作。",
+ cancelReady:"只查看取消准备，保留后续重新准备的时间线。",
+ ice:"核对冻结键和卡牌冰层，等待冰层动画稳定。相同槽位的名字、售罄位置和可读余额需一致。",
+ unfreeze:"只看解冻。刷新导致的自动解冻不计作玩家操作。",
+ panelRestore:"蓝色地形与观战提示颜色类似。在两帧己方界面之间，复查详情框、出售区和返回标志，保留能和相邻拖动帧对上的片段。",
+ readySeries:"只列在已有记录之间补回的连续准备或取消。按前后按钮的多帧变化分别记录。",
+ barTarget:"悬停目标没读清。核对物品原位变化、唯一新增的装备条和同一张干员卡。",
+ briefGear:"物品刚落地就被界面挡住了。留意短暂的物品图案和费用牌变化。",
+ rack:"核对拖起位置、物品栏图案和目标的装备条。未见生效的操作单列为观察。",
+ rescue:"原记录只标了拖动。队列结合前后帧补出起落点，仍需人工确认。",
+ turn:"同一格上的方向发生变化，需同时检查原朝向与新方向。",
+ discontinuity:"两次实见之间出现换位。保留实例经历，缺失的点击没有写入轨迹。",
+ trackedGear:"确认物品栏变化，再对应目标装备格或消耗结果。点击记录查看目标实例。",
+ trackedTemp:"临时物品栏中的移动或交换，按移动处理。",
+ panelName:"用本局此前读清的详情框做模板。点击「本局模板」和「详情框复查」对比名字笔画与图标。",
+ refill:"满物品栏中，同费物品立即补位。指针起点与目标新增的装备条共同支持本次使用。",
+ upper:"高台的悬停框位置偏高。落点还需要与前后的装备格和地形一致。",
+ replace:"替换弹窗列出两个旧装备。最后一次悬停仅作线索，确认替换需要看操作结果。",
+ changedGear:"按下替换键后，物品栏出现对应变化，目标的装备格也已复查。具体的服务器标识仍需补齐。",
+ "g.levelUp":"看等级、购买格数、按钮与开销。连升逐级记录。",
+ "g.move":"含干员移动和物品换位。实例号、屏幕坐标与方向尚待映射到引擎。",
+ promotion:"自动结算单独记录。回看收据、原有卡片及后续落点。",
+ sold:"出售候选与离场的实例相连。连续出售时需确认收入是否合并。",
+ unread:"原读数没有名字。暂时保留商店槽和出现时间，避免按价格补名字。"
+};
+const labels={drag:"拖动",move:"移动",promote:"精锐结算",item_drag:"物品拖动",sale_window:"离场线索",sell:"出售",equip:"使用物品",reward:"领取奖励",ready:"准备",upgrade:"升本",freeze:"冻结",unfreeze:"解冻",buy:"购买",refresh:"刷新",choice:"面板选择",choice_window:"选择窗口",band:"开局策略",band_window:"策略窗口",uncertain:"待核变化"};
+const verbs={deploy:"部署",move:"移动",swap:"换位",reorder:"备战整理",retreat:"撤回",turn:"转向",item_reorder:"物品整理",pair:"双向变化"};
+const bases={item_continuation:"连续拖动中",bench_before_item:"物品遮挡前后落点相符",sale_popup_loss:"弹窗、收入与唯一离场相符",sale_shield:"出售后同费盾牌补位",sale_retained:"弹窗后原卡仍在",sale_on_receipt:"核对刚到手的新卡",paired_swap:"部署面板与换位面板吻合",sale_sequence:"逐格核对连续出售",sale_held:"长按遮挡，核对剩余九格",sale_edge:"首格费用牌受遮挡",sale_overlap:"出售后同名卡补位",unconfirmed_sale:"出售证据不足",shield_contact:"目标格是盾牌",rack_steady:"未见装备条或图案变化",held:"按住后松开",unchanged:"未见位置变化",reselected:"方向与原先相同",same_position:"原格方向未明",missing_view:"前后画面不全",missing_destination:"落点未读清",incomplete_transition:"格位变化不完整",aim_conflict:"选向与格位冲突",unverified_item:"物品去向不明",item_effect:"目标未核实",equipped:"目标装备增加",consumed:"消耗物品",shelf_move:"物品换位",shelf_swap:"物品互换",sale_refilled:"原格立即补位",sale_group:"多笔收入合并",observed_loss:"观察到离场",unlocated:"收卡位置未定",cause_conflict:"触发来源冲突",copy_gap:"同名份数待核",receipt_conflict:"收卡证据冲突",late_receipt:"等待收据",delayed_merge:"收据延迟确认",merge:"已关联原卡",surviving_slot:"唯一剩余格",pose:"后续小人",drag_name:"后续拖动姓名",delayed_receipt:"延迟收据"};
+const important=new Set(["loose","inplace","possible","unboundSale","cursorSale","pending","unknownGear","rollCost","queued","discontinuity","unread","uncertain","conflict","pair"]);
+function spot(s){if(!s)return "";if(s[0]==="h")return "备战 "+(1+Number(s.slice(1)));if(s[0]==="t")return "物品 "+(1+Number(s.slice(1)));return "("+s+")"}
+const rollLabels={active:"主动刷新",freeze:"冻结",unfreeze:"解冻",same:"货架未变",purchase_only:"仅购买",item:"物品特殊刷新",credit_visible:"刷新 · FREE 仍在",uncertain:"货架变化待核",reward_return:"奖励结束回到商店"};
+function action(q){
+ if(q.tags.includes("ice"))return q.tags.includes("unfreeze")?"补回解冻":"补回冻结";
+ if(q.tags.includes("lockOnly"))return "锁定画面";
+ if(q.tags.includes("directReady"))return "可能准备";
+ if(q.tags.includes("cancelReady"))return "取消准备";
+ if(q.tags.includes("briefReady"))return "补回准备";
+ if(q.basis==="shield_swap")return "与持盾者换位";
+ if(q.basis==="returned_shield")return "盾牌回手";
+ if(q.basis==="settled_swap")return "同费换位复查";
+ if(q.basis==="overflow_move")return "满手牌挤出";
+ if(q.tags.includes("guard"))return q.basis==="shield_recall"?"盾牌回收":"移入盾牌格";
+ if(q.tags.includes("handDrop"))return q.basis==="hand_exchange"?"同费上场互换":"上场后自动补位";
+ if(q.tags.includes("steadyGear"))return "物品未见生效";
+ if(q.tags.includes("cross"))return "同阶互换";
+ if(q.tags.includes("barTarget"))return "推断穿戴目标";
+ if(q.tags.includes("usedEffect"))return "按效果确认消耗";
+ if(q.tags.includes("trackedGear"))return q.basis==="consumed"?"使用物品":"穿戴";
+ if(q.tags.includes("cursorSale"))return "间接出售";
+ if(q.tags.includes("quickSale"))return "快速出售";
+ if(q.tags.includes("tokenMove"))return "召唤物移动";
+ if(q.tags.includes("tokenCheck"))return "召唤物面板";
+ return rollLabels[q.roll]||(q.tags.some(k=>["buyRecovered","checkout","beforeRoll"].includes(k))?"补回购买":q.tags.includes("linkedBuy")?"已有收据":q.verb&&verbs[q.verb]||labels[q.a]||q.intent||"线索");
+}
+function showName(q){
+ if(q.level)return "等级 "+(q.level[0]??"?")+" → "+(q.level[1]??"?");
+ return q.name||action(q)
+}
+const dest=q=>[spot(q.src),spot(q.dest)].filter(Boolean).join(" → ");
+const matches=(q,k)=>k==="all"||q.tags.includes(k);
+const number=(list,k)=>list.filter(q=>matches(q,k)).length;
+const sum=(list,fn)=>list.reduce((s,g)=>s+(fn(g)||0),0);
+const pick=s=>games.filter(g=>s==="main"?!g.separate:s==="compare"?g.separate:s==="all"||s==="g"+g.game);
+const target=(game,n,id)=>game.page+"#r"+n+(id?"-e-"+id:"");
+const jump=(g,hash)=>g.page+(hash?"#"+hash:"");
+let scope="main",kind="loose",selected=[],all=[],limit=16;
+function navigate(s,k,reset=true){
+ const fragment=s+"-"+k;
+ if(reset)$("find").value="";
+ if(location.hash==="#"+fragment)route();else location.hash=fragment
+}
+function route(){
+ if(location.hash==="#guide"){$("guide").open=true;$("guide").scrollIntoView();return}
+ const found=/^#(main|compare|all|g\d+)-([a-zA-Z.]+)$/.exec(location.hash);
+ scope=found&&scopes.has(found[1])?found[1]:"main";
+ selected=pick(scope);
+ all=selected.flatMap(g=>g.events.map(q=>({...q,g})));
+ kind=found&&Object.hasOwn(types,found[2])?found[2]:["loose","possible","unknownGear","rescue","all"].find(k=>number(all,k))||"all";
+ limit=16;summary();filters();rows()
+}
+function metric(label,value,end,note){
+ const n=el("article",null,"metric"), num=el("div",value,"big");num.append(el("span",end));
+ n.append(el("div",label,"label"),num,el("small",note));$("metrics").append(n)
+}
+function summary(){
+ const s=$("scope");s.replaceChildren();
+ for(const [k,label] of scopes){
+  const b=btn(label,()=>navigate(k,kind),scope===k?"on":"");b.dataset.scope=k;b.setAttribute("aria-pressed",scope===k);s.append(b)
+ }
+ s.append(el("div",selected.length+" 局 · "+sum(selected,g=>g.rounds.length)+" 回合 · "+all.length+" 条记录","hint"));
+ $("metrics").replaceChildren();
+ const count=k=>number(all,k),opening=k=>sum(selected,g=>g.opening[k]);
+ const linked=count("linked"),n=count("motion"),visible=opening("match")+opening("conflict")+opening("absent");
+ metric("已关联干员拖动",linked," / "+n,"原识别 "+count("original")+" 次 · 补回 "+count("rescue")+" 次");
+ metric("可读开战格同名",opening("match")," / "+visible,"另有 "+opening("unverified")+" 格开战未读清"+(opening("skipped")?" · "+opening("skipped")+" 轮跳过":""));
+ metric("已定位精锐",count("pose")+count("indirect")," / "+count("promotion"),"实见 "+count("pose")+" 次 · 间接定位 "+count("indirect")+" 次");
+ metric("已关联出售",count("sold")," / "+count("g.sell"),"其中 "+count("cursorSale")+" 条为间接证据"+(count("possible")+count("unboundSale")?" · 另有 "+(count("possible")+count("unboundSale"))+" 条待定":""));
+ const boxes=$("games");boxes.replaceChildren();
+ for(const g of selected){
+  const card=el("article",null,"game"),head=el("div",null,"ghead"),left=el("div");
+  const a=number(g.events,"linked"),b=number(g.events,"rescue"),total=number(g.events,"motion");
+  left.append(btn("第 "+g.game+" 局",()=>navigate("g"+g.game,kind)),el("small",g.rounds.length+" 回合"));
+  head.append(left,el("span",a+" / "+total,"mono"));
+  const bar=el("div",null,"bar");
+  for(const v of [a-b,b]){const f=el("i");f.style.width=(total?100*v/total:0)+"%";bar.append(f)}
+  const go=el("div",null,"go");go.append(link("打开原片与队列",g.page));
+  if(b)go.append(link("补回 "+b,jump(g,"rescue")));
+  if(number(g.events,"loose"))go.append(link("疑点 "+number(g.events,"loose"),jump(g,"loose")));
+  const file=link("JSONL ↓",g.file,"",true);
+  file.onclick=e=>{e.preventDefault();downloadLines(archive[g.game],"prep_timeline-"+g.game+".jsonl")};
+  go.append(file);card.append(head,bar,go);boxes.append(card)
+ }
+ const rest=$("stats");rest.replaceChildren();
+ for(const [label,value]of [["购买 / 刷新",count("g.buy")+" / "+count("g.refresh")],["冻结或解冻 / 升本",count("g.freeze")+" / "+count("g.levelUp")],
+ ["策略 / 普通选择 / 奖励",[count("g.band"),count("g.choice"),count("g.reward")].join(" / ")],["装备与消耗 / 物品换位",count("trackedGear")+" / "+count("trackedTemp")],["原地转向 / 互换",count("turn")+" / "+count("swap")],["准备或取消",count("g.ready")],["待核物品结果",count("unknownGear")]]){
+  const row=el("div",null,"row");row.append(el("span",label,"muted"),el("b",value));rest.append(row)
+ }
+ const checks=$("checks");checks.replaceChildren();
+ for(const g of selected)for(const c of g.checks){
+  if(!checks.childNodes.length)checks.append(el("h2","开战对照疑点"));
+  const a=link("",target(g,c.n,c.id),"check");
+  const msg=c.status==="match"?(c.shield?"盾牌转向":"方向不同")+" "+c.facing+" → "+c.actual:c.status==="unverified"?"开战未读清":c.status==="absent"?"队列缺失":"开战读作 "+c.observed;
+  a.append(el("span","G"+pad(g.game)+" · R"+pad(c.n)),el("b",c.name||c.observed||"未读清"),el("small",spot(c.slot)+"　"+msg+"　↗"));checks.append(a)
+ }
+}
+function filters(){
+ const list=$("kind"),tabs=$("tabs");list.replaceChildren();tabs.replaceChildren();
+ for(const [k,title]of Object.entries(types)){
+  const n=number(all,k);
+  if(!n&&k!==kind)continue;
+  list.add(new Option(title+"  "+n,k));
+ }
+ list.value=kind;
+ for(const k of quick){
+  const n=number(all,k);if(!n&&k!==kind)continue;
+  const b=btn(types[k],()=>navigate(scope,k),k===kind?"on":important.has(k)?"warn":"");b.dataset.kind=k;b.append(el("span",n));b.setAttribute("aria-pressed",k===kind);tabs.append(b)
+ }
+ $("why").textContent=notes[kind]||"点击一条记录打开原片和队列，查看操作前后及相关证据。"
+}
+function rows(){
+ const query=$("find").value.trim().toLowerCase();
+ const result=all.filter(q=>matches(q,kind)&&(!query||[q.name,q.ref,q.other,q.replaced,action(q),dest(q),q.intent,"R"+q.n,"G"+q.g.game].join(" ").toLowerCase().includes(query)));
+ const body=$("rows");body.replaceChildren();$("total").textContent=result.length+" 条";
+ if(!result.length)body.append(el("div",query?"这个筛选下没有匹配项。试试清空搜索。":"当前样本没有这一类记录。","empty"));
+ for(const q of result.slice(0,limit)){
+  const a=link("",target(q.g,q.n,q.id),"entry");a.dataset.key=q.g.game+"-"+q.n+"-"+q.id;
+  const id=el("div",null,"id");id.append(el("strong","G"+pad(q.g.game)),el("small","R"+pad(q.n)));
+  const name=el("div");name.append(el("strong",showName(q)));
+  const description=[q.name||q.level?action(q):"",q.ref,q.other,q.replaced?"替下"+q.replaced:""].filter(Boolean).join(" · ");
+  name.append(el("small",description||q.intent||"观察记录"));
+  const shop=q.shop?.slot!=null?"商店第 "+(q.shop.slot+1)+" 格":"";
+  const what=el("div",null,"what"),loc=shop||dest(q),why=shop?"售价 "+(q.shop.price??"？")+" · 扣款 "+(q.shop.paid??"？"):q.issue||(q.landing==="reward_plaques"?"奖励后原格保留":bases[q.landing]||bases[q.basis]||""),alert=q.tags.some(k=>important.has(k));
+  what.append(el("span",loc||why||q.intent||"查看触发帧","tag"+(alert?" warn":"")));
+  const detail=[q.facing?"朝"+q.facing:"",loc&&why?why:"",!why&&!loc&&q.missing.length?"缺 "+q.missing.join(" / "):""].filter(Boolean).join(" · ");
+  if(detail)what.append(el("small",detail));
+  a.append(id,name,what,el("div",clock(q.t)+" ↗","stamp"));body.append(a)
+ }
+ $("more").replaceChildren();
+ if(result.length>limit)$("more").append(btn("再看 "+Math.min(32,result.length-limit)+" 条",()=>{limit+=32;rows()}))
+}
+$("subtitle").textContent=games.length+" 局 · "+sum(games,g=>g.rounds.length)+" 回合　/　逐条查看入手、移动、合成和出售";
+$("kind").onchange=e=>navigate(scope,e.target.value);
+$("find").oninput=()=>{limit=16;rows()};
+window.addEventListener("hashchange",route);
+document.querySelectorAll('a[href="#guide"]').forEach(a=>a.onclick=e=>{e.preventDefault();$("guide").open=true;$("guide").scrollIntoView()});
+if(location.hash==="#guide"){history.replaceState(null,"","#main-all");route();$("guide").open=true;$("guide").scrollIntoView()}else route();
+</script>
+</body>
+</html>

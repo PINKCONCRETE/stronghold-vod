@@ -44,17 +44,18 @@ def valid_id(s):
     return s
 
 
-def catalog(root):
+def catalog(root, *, all_bands=False):
     """Use segment boundaries and band proposals only. No actions or corrections."""
     root = Path(root).resolve()
     bands = json.loads(load(root/"data/desk/band_candidates_v40.json"))
     batch = valid_id(bands["batch"])
-    ids = {x["game"] for x in bands["games"]
-           if (x.get("evidence") or {}).get("band") == "band_bonus" and not x.get("partial")}
+    proposals = {x["game"]: (x.get("evidence") or {}).get("band")
+                 for x in bands["games"] if not x.get("partial")}
     games = json.loads(load(root/"data/context"/batch/"games.json"))
     games.sort(key=lambda x: bool(x["partial"]))
     for i, g in enumerate(games, 1):
-        if g["game"] not in ids:
+        band = proposals.get(g["game"])
+        if g.get("partial") or (not all_bands and band != "band_bonus"):
             continue
         src = valid_id(g["source"])
         path = root/"media/high"/f"{src}_p1.mp4"
@@ -62,10 +63,12 @@ def catalog(root):
             raise FileNotFoundError(path)
         for r in g["rounds"]:
             # Extend short coarse shop windows into preparation, never past the combat sample.
-            stop = min((r.get("capture") or {}).get("t") or r["end"], r["end"]+12)
+            battle = (r.get("capture") or {}).get("t")
+            stop = min(battle or r["end"], r["end"]+12)
             yield dict(game=i, original=valid_id(g["game"]), source=src,
                        video=str(path), round=r["round"], start=max(0, r["start"]-.65),
-                       end=max(stop, r["end"]), band="band_bonus")
+                       end=max(stop, r["end"]), band=band,
+                       prep_end=r["end"], battle=battle)
 
 
 def reference(root, original):

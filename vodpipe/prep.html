@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file: blob:; connect-src 'none'">
+<title>整备轨迹复核</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1216;--ink:#eff4f5;--mute:#9cabb3;--line:#303f49;--well:#111b20;--panel:#172329;--accent:#84e7cc;--warn:#ffcf7b;font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{background:var(--bg);margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1660px;padding:23px clamp(12px,2.4vw,40px) 36px;margin:auto}
+header,.row,nav,.title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header,.title{justify-content:space-between}header{padding-bottom:17px}
+h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:.02em}h2{font-size:16px}
+small,.muted,footer{color:var(--mute);font-size:12px}.kicker{font:bold 11px/1.8 ui-monospace,monospace;letter-spacing:.14em;color:var(--accent)}
+button,select,input,textarea,.file{font:inherit;cursor:pointer;background:#1b2b33;color:inherit;border:1px solid #394c56;border-radius:7px;padding:6px 10px;max-width:100%}
+button:disabled{opacity:.38;cursor:default}
+button:hover:enabled,select:hover,.file:hover{border-color:var(--accent);background:#213d40}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,textarea{cursor:text}button.on,.active{background:#1b3a36;border-color:#4b9985;color:var(--accent)}
+button.primary{color:#0f2724;background:var(--accent);border-color:var(--accent);font-weight:650}
+button.primary:hover:enabled{background:#a9f2dd}button.warn{color:var(--warn)}
+input[type=file],[hidden]{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(355px,32vw,490px);gap:16px;align-items:start}
+.stack{display:grid;gap:13px;min-width:0}
+.card,aside{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;overflow:hidden}
+.pad{padding:14px 16px}.screen{position:relative;background:#020506;aspect-ratio:16/9}
+video{width:100%;height:100%;display:block;object-fit:contain}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:25px;background:#0c1419;color:var(--mute)}
+#empty label{margin:10px auto;color:var(--accent)}
+#clock{font:13px ui-monospace,Consolas,monospace;color:var(--accent);margin-left:auto}
+.controls{padding:10px 13px;gap:6px}.controls button,.controls select,.smallbtn{font-size:12px}
+#rounds{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+#rounds button{min-width:34px;flex:1;padding:5px 3px;font-size:13px}
+aside{max-height:calc(100vh - 26px);position:sticky;top:13px;display:flex;flex-direction:column;min-height:510px}
+.filters{display:grid;gap:9px;padding:14px}.filters input,.filters select{width:100%;min-width:0;font-size:13px}
+.split{display:grid;grid-template-columns:1.7fr 1fr;gap:7px;min-width:0}
+#list{overflow:auto;min-height:185px;scrollbar-width:thin;border-top:1px solid var(--line);flex:1}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr) max-content;align-items:center;gap:9px;border:0;border-radius:0;background:none;text-align:left;border-bottom:1px solid var(--line);padding:11px 14px;width:100%}
+.step strong,.step small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.step strong{font-size:14px}.step time{font:12px ui-monospace,monospace;color:var(--mute)}
+.step.on{box-shadow:inset 3px 0 var(--accent);background:#1b3b37}
+.badge{border:1px solid var(--line);background:var(--well);font-size:11px;color:var(--mute);text-align:center;border-radius:4px;padding:2px}
+.risk{color:var(--warn)}.mint{color:var(--accent)}.step.on small{color:#bbdacf}
+#why{margin:8px 0;line-height:1.75}#proof{margin:12px 0 4px;gap:6px}
+#eventLinks{margin:10px 0;gap:6px}
+#eventLinks a{display:flex;align-items:center;gap:8px;border:1px solid #39635e;border-radius:7px;padding:6px 10px;
+ color:var(--accent);background:#162f31;font-size:13px;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+#eventLinks a:hover{border-color:var(--accent);background:#213d40}
+#eventLinks small{font:11px ui-monospace,monospace}
+#draft:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+#draft button{padding:8px 6px;white-space:normal;min-width:0;text-align:left;overflow-wrap:anywhere}
+#draft button.picked{color:var(--accent);border-color:var(--accent);background:#1b3b37}
+#draft small{display:block;color:var(--mute);margin-top:4px;line-height:1.35}
+#draft .marked{grid-column:1/-1;color:var(--accent);text-align:center}
+#proof button{font-size:12px;text-align:left}#proof button small{font:11px ui-monospace,monospace;margin-left:7px}
+#details,#roster,#notes{overflow-wrap:anywhere}.rule{border-top:1px solid var(--line);margin:13px 0}
+#roster>div{display:grid;grid-template-columns:76px auto;gap:8px;margin-top:8px}#roster span{margin:1px 5px 1px 0;display:inline-block}
+#notes{display:grid;gap:9px}textarea{width:100%;resize:vertical;min-height:60px;cursor:text;background:#101a1f}
+details{margin-top:9px}summary{cursor:pointer;color:var(--mute);font-size:13px}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--well);padding:12px;border-radius:6px;font:12px/1.55 ui-monospace,Consolas,monospace}
+footer{padding:16px 0}.bar{padding:10px 14px;border-top:1px solid var(--line);background:var(--well)}
+#trail,#ledger{border-top:1px solid var(--line);min-width:0}
+#trail{background:#10211f;padding:10px 14px;display:grid;gap:6px;overflow-wrap:anywhere}
+#trail button,#ledger button,#quick button{font-size:12px;padding:4px 8px}
+#quick{gap:5px}#quick button{flex:1;padding:5px 2px}
+#trackInfo{font-size:13px}#trackTabs{gap:5px}
+#gridScroll{overflow-x:auto;scrollbar-width:thin;padding:3px 0}
+#field{min-width:585px;display:grid;gap:3px;padding:4px 0}
+.lane{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.lane.hand,.lane.shelf{margin-top:5px}.lane.shelf{grid-template-columns:repeat(5,minmax(0,1fr))}
+#field .tile{display:flex;align-items:stretch;flex-direction:column;gap:1px;padding:4px;line-height:1.3;min-height:46px;border:1px solid #38494f;border-radius:5px;text-align:left;background:#24343c;min-width:0}
+#field .tile:is(button):hover{border-color:var(--accent)}
+#field .vacant{background:#111b20;border-color:#23333a;color:#738691}
+#field .tile.here{border-color:var(--accent);background:#17423c}#field .tile.was{border:1px dashed #70a8d5;background:#152b3d}
+#field .tile.doubt{border-color:#d29b47;background:#372d20}
+.tile .unit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .coords{font:10px/1.3 ui-monospace,Consolas,monospace;color:#9cb0bc;display:flex;justify-content:space-between;gap:1px}
+.tile .coords b{color:#95ebce;font-size:12px}.tile em{font-size:10px;color:var(--warn);font-style:normal}
+.tile .sn{font-size:10px;color:#b4c5cc}#links,#outcome,#openingNotes{gap:5px;margin-top:6px;overflow-wrap:anywhere}
+#outcome,#openingNotes{font-size:13px}#ledger{display:grid;gap:5px;background:#111d23;padding:11px 14px}
+#ledger .subhead{font-size:12px;color:#b9cbd3}#historyTag{color:var(--accent);max-width:100%;overflow-wrap:anywhere}
+#detailQueue{margin-bottom:9px}#detailQueue strong{color:var(--accent)}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.stack{display:contents}#media{grid-row:1}aside{grid-row:2;position:static;min-height:0;height:400px}#details{grid-row:3}header{gap:10px}#clock{margin-left:0}}
+@media(max-width:535px){main{padding:12px 8px}.filters,.pad{padding:11px}.layout{gap:10px}.step{padding:11px 9px;gap:7px;grid-template-columns:30px minmax(0,1fr) max-content}.step time{font-size:10px}button,.file{font-size:12px;padding:6px 8px}h1{font-size:19px}.row{gap:6px}#rounds button{min-width:10.5%}.controls{padding:8px}#roster>div{grid-template-columns:64px auto}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="kicker">STRONGHOLD VOD　/　PREP</div><h1 id="heading">整备轨迹复核</h1></div>
+ <div class="row"><small id="saved">校对仅保存在本机</small><label class="file" tabindex="0" for="file">选择原片</label><input type="file" accept="video/*" id="file"><button id="download" class="primary">导出校对</button></div>
+</header>
+<div class="layout">
+ <div class="stack">
+  <section class="card" id="media">
+   <div class="screen">
+    <video id="movie" controls playsinline muted preload="metadata"></video>
+    <div id="empty"><span>选择和扫描时相同的原片，按原片时间同步</span><label for="file" class="file">选择本地视频</label><small>视频只在当前浏览器内打开</small></div>
+   </div>
+   <div class="row controls"><button id="play">回看过程</button><button id="back" aria-label="退 0.1 秒">−0.1 秒</button><button id="next" aria-label="进 0.1 秒">+0.1 秒</button>
+   <select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><b id="clock"></b></div>
+   <section id="trail" hidden>
+    <div class="title"><strong id="trackTitle"></strong><div id="trackTabs" class="row" aria-label="队列时点"></div></div>
+    <div id="trackInfo"></div>
+   </section>
+   <section id="ledger" hidden>
+    <div class="title"><b id="phase"></b><small>点击卡片查看本局经历　·　空白格没有可靠记录</small></div>
+    <div id="gridScroll"><div id="field" aria-label="场上、备战区和物品栏"></div></div>
+    <div id="links" class="row"></div><div id="outcome"></div>
+    <div class="rule" style="margin:5px 0"></div>
+    <div class="title"><b>开战对照</b><small id="openingCount"></small></div>
+    <div class="row" id="openingNotes"></div>
+    <small>对照使用本轮末队列。问号表示待核，箭头表示候选朝向。编号只在本局有效。</small>
+   </section>
+   <div class="rule" style="margin:0"></div>
+   <div class="pad"><div class="title"><strong>按回合筛选</strong><small id="span"></small></div><nav id="rounds" aria-label="回合"></nav></div>
+  </section>
+  <section id="details" class="card pad">
+    <div class="title"><h2 id="title">选择一条记录</h2><small id="tag"></small></div>
+    <div id="detailQueue" hidden></div>
+    <nav id="eventLinks" class="row" aria-label="本回合的关联动作" hidden></nav>
+    <div id="why"></div><div id="draft" role="group" aria-label="确认前的六个选项" hidden></div>
+    <div id="flags" class="risk"></div>
+    <div id="proof" class="row"></div><div class="muted" id="missing"></div>
+    <details><summary>查看识别证据和 Gym 字段</summary><pre id="raw"></pre></details>
+    <div class="rule"></div>
+    <div id="notes"><textarea id="note" rows="2" aria-label="手动备注" placeholder="补充名字、槽位、方向或漏掉的操作"></textarea>
+    <div class="row"><button id="ok">正确</button><button id="wrong" class="warn">有误</button><button id="unsure">存疑</button><small id="feedback"></small></div></div>
+  </section>
+  <section class="card pad"><h2>干员队列</h2><div id="roster"></div></section>
+ </div>
+ <aside>
+  <div class="filters"><div class="title"><h2>动作与结算</h2><small id="count"></small></div>
+   <div class="row" id="quick" hidden></div>
+   <div class="split"><select id="kind" aria-label="动作类别"></select>
+   <select id="status" aria-label="复核状态"><option value="">所有状态</option><option value="flags">有疑点</option><option value="clean">无风险标记</option><option value="missing">缺接口字段</option><option value="pending">尚未复核</option><option value="wrong">已标有误</option></select></div>
+   <input id="query" aria-label="搜索记录" type="search" placeholder="查干员、装备、位置或接口名称">
+   <div class="title" id="follow" hidden><span id="historyTag"></span><button id="clearRef" class="smallbtn">返回列表</button></div>
+  </div>
+  <div id="list" tabindex="0" aria-label="记录列表"></div>
+  <div class="title bar"><button id="prevAction">↑ 上一条</button><small id="where"></small><button id="nextAction">下一条 ↓</button></div>
+ </aside>
+</div>
+<footer>时间为原片时间。自动晋升、未完成拖动和遮挡提示单独保存。无风险标记的候选仍需人工确认，不能直接回放为策略动作。</footer>
+</main>
+<script type="application/json" id="data">/*INPUT*/</script>
+<script>
+"use strict";
+const $=i=>document.getElementById(i), data=JSON.parse($("data").textContent), v=$("movie");
+const el=(tag,label="",cls="")=>{const e=document.createElement(tag);e.textContent=label;e.className=cls;return e};
+const label={buy:"购买",refresh:"刷新",freeze:"冻结",unfreeze:"解冻",upgrade:"升本",sell:"出售",sale_window:"疑似出售",
+ choice:"回合选择",choice_window:"选择面板",band:"选择策略",band_window:"已选策略",
+ item_reorder:"整理物品栏",
+ move:"移动",deploy:"部署",reorder:"备战换位",retreat:"撤回",swap:"交换",turn:"原地转向",pair:"手牌互换",aim:"方向提示",drag:"拖动待核",item_drag:"物品拖动",
+ equip:"使用物品",destroy:"销毁",ready:"准备",reward:"奖励选择",reward_window:"奖励面板",promote:"合成精锐",uncertain:"商店待核"};
+const groups={"g.buy":"购买","g.refresh":"刷新","g.levelUp":"升本","g.freeze":"冻结与解冻","g.sell":"出售干员",
+ "g.move":"部署、移动与整理","g.ready":"准备与取消","g.reward":"领取奖励","g.equip":"装备或使用","g.destroy":"销毁物品",temp:"物品栏换位",
+ "g.band":"策略选择","g.choice":"普通选择","g.command":"使用指令","g.commandChoice":"指令选项","g.offer":"插件选项",
+ promote:"合成精锐",hover:"装备面板和悬停",wear:"穿戴与消耗复查",possible:"疑似出售",motion:"移动前后对照",exchange:"交换与落点复查",clue:"未归类线索"};
+const motionNames={matched:"起点和落点同名",origin:"起点多帧同名",destination:"落点多帧同名",conflict:"名字或费用有冲突",
+ path:"前后两格同名",swap:"两人互换",unchanged:"原位置仍能看到",end_swap:"开战时两人已互换",end_match:"开战时落点同名"};
+const reason={item_offer:"物品效果",promotion:"晋升奖励",reprise_extra:"复奏额外奖励",sale_bonus:"售出吉星后特殊招募",promotion_group:"连续合成后招募",unbound_chess_offer:"来源未定",insufficient_copies:"同名份数不足",unknown_offer:"类型未定"};
+const flags={brief_name:"名字仅一帧",unknown_name:"未读清名字",conflicting_name:"名字冲突",concurrent_change:"同时有其他变化",
+ seller_from_buy:"出售姓名来自刚买入的新槽",verify_draft_order:"画面顺序与接口索引需核对",draft_conflict:"选择证据冲突",
+ draft_badge_unseen:"未读清本人标记",draft_confirm_unseen:"未读清确认按钮",draft_title_conflict:"确认前后卡名不一致",
+ band_confirm_unseen:"只有策略结果，未见确认",band_catalog_conflict:"策略与清单冲突",
+ button_gap:"准备按钮曾被遮挡，随后重现",
+ brief_button:"加密采样确认准备按钮变化",ready_from_lock:"指针与提前锁定支持准备，未见等待状态",
+ lock_only:"仅记录锁定画面，可能是倒计时结束",
+ ice_recheck:"冻结键与原货架冰层均已切换",
+ ready_series:"连续切换准备键，只记录读清的变化",
+ equipment_recheck:"画面支持使用，需核对物品与目标实例",
+ item_reorder:"物品栏位置变化，需核对实例与接口槽位",
+ interrupted_view:"画面中断",tier_recheck:"等级变化待确认",cost_unverified:"尚未验证费用",capacity_warning:"容量提示",slot_replaced:"原槽已被占用",
+ popup_unseen:"未见出售框",seller_from_move:"出售姓名来自上一次移动",brief_popup:"出售框只出现一帧",shared_income:"多次变化共享一笔收入",
+ slot_change_unverified:"原槽变化不明",aim_conflict:"方向框和格位冲突",destination_unseen:"去向未读清",unchanged_or_obscured:"格位未变或被遮挡",
+ copy_change_unverified:"同名份数未读全",copy_target_inferred:"复制目标为推测",copies_from_receipts:"份数由上轮阵容和本轮取得记录补足",
+ reward_bridge:"奖励打断了购买",single_card_offer:"单张奖励待复核",possible_sale:"此前可能售出同名干员",selection_unseen:"选择位置未读清",
+ offer_not_cleared:"未见面板消失",target_unseen:"未确认使用目标",item_result_unseen:"物品使用结果未确认",replacement_unconfirmed:"替换选择待核",
+ target_conflict:"目标有冲突",unreadable_card:"未读清卡面",multi_change:"多槽同时变化",unknown_payment:"扣费不明",conflicting_changes:"商店变化冲突",
+ payment_conflict:"费用冲突",order_unknown:"顺序待核",missed_level:"中间等级未读清",hud_recheck:"准备键遮挡后补查",
+ shop_recheck:"按即时扣款和同名卡队列补查",quick_sale:"在金币闪光时补查到短暂出售框",
+ field_sale:"场上直接出售，原格清空，其他费用牌不变，到账一金",
+ brief_hand:"按短暂拖动面板和费用牌补回备战移动",token_multiple:"在场有多个召唤者",
+ token_occlusion:"已有干员短暂遮挡",token_exchange:"与干员换位",token_refill:"原格立即补入其他卡",
+ reward_cascade:"选中奖励后凑齐同名卡",grant_order_unverified:"连续合成的奖励对应顺序待核",
+ held_offer:"单卡一直留在末格，期间有其他操作",pager_cascade:"寻呼模块领取后自动合成",
+ checkout_recheck:"最后一笔扣款后补查",missing_catalogue:"本地版本词典缺少该干员，按画面标记三合一",
+ purchase_before_roll:"在货架变化前补查到一次购买",
+ sale_before_roll:"卖出一张后立即刷新",
+ radio_draw_inferred:"通讯机第三张按当前可见卡池和合成前后画面推断，需人工确认",
+ sale_draw_inferred:"售出触发的随机补卡为推断，需人工确认",
+ replacement_dialog:"满装备后点选替换，随后自动合成",
+ copier_recheck:"拟态物质与两张普通卡触发自动合成"};
+const fmt=n=>String(n).padStart(2,"0"),clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(fmt).join(":")+"."+Math.floor(t*10+.001)%10;
+const spot=s=>!s?"未定":s.startsWith("h")?"备战"+(1+Number(s.slice(1))):s.startsWith("t")?"物品"+(1+Number(s.slice(1))):"("+s+")";
+const flattened=data.rounds.flatMap(r=>r.entries.map(x=>({...x,key:r.n+"-"+x.id})));
+const film=new Map(data.rounds.map(r=>[r.n,r]));
+const markLabels={ok:"正确",wrong:"有误",unsure:"存疑",note:"备注"};
+let round=0,active=null,filtered=[],notes={},pending=null,localVideo="",buttons=new Map();
+let tracker=null;
+/*LEDGER*/
+const storage="prep-review-"+data.profile;
+try{notes=JSON.parse(localStorage.getItem(storage)||"{}")||{}}catch{}
+const rollLabels={active:"主动刷新",freeze:"冻结",unfreeze:"解冻",same:"货架未变",purchase_only:"仅购买",item:"人事部记录生效",credit_visible:"刷新 · FREE 仍在",uncertain:"货架变化待核",reward_return:"奖励结束回到商店"};
+function title(q){
+ if(q.button_check==="button_ice")return q.action==="freeze"?"补回冻结":"补回解冻";
+ if(q.button_check==="lock_only")return "锁定画面 · 未确认准备";
+ if(q.button_check==="direct_lock")return "可能准备 · 直接转场";
+ if(q.button_check==="button_recheck")return q.ready?"补回准备":"补回取消准备";
+ if(q.roll)return rollLabels[q.roll.status];
+ if(q.cashout&&q.track?.applied)return (q.cashout.rapid?"快速出售 · ":"间接出售 · ")+q.track.name;
+ if(q.additional==="before_roll"||q.additional==="checkout")return "补回购买 · "+q.name;
+ if(tracker?.named(q))return tracker.named(q);
+ let head=label[q.verb]||label[q.action]||q.action;
+ if(q.panel)head=q.panel;
+ if(q.action==="ready"&&!q.ready)head="取消准备";
+ if(q.from_level)head+=" "+q.from_level+" → "+q.to_level;
+ return head+(q.name?" · "+q.name:q.motion?.name?" · 可能是"+q.motion.name:"");
+}
+function summary(q){
+ const p=q.proof||{},notes=[],d=q.equipment?.dialog,h=q.equipment?.hover;
+ if(tracker?.path(q))return tracker.path(q);
+ if(q.automatic)notes.push(p.required+" 合 1",({buy:"商店购买",item_drag:p.item,reward:"奖励拿牌"})[p.source]||"自动结算");
+ if(q.reason)notes.push(reason[q.reward_link?.reason||q.reason]||q.reason);
+ if(q.reward_link?.parts>1)notes.push("同一面板分 "+q.reward_link.parts+" 段出现");
+ if(q.reward_link?.modal)notes.push("查看地图后返回");
+ if(q.origin||q.dest)notes.push((!q.origin&&q.motion?.origin?"推测 "+spot(q.motion.origin):spot(q.origin))+(q.dest?" → "+spot(q.dest):""));
+ if(q.slot!=null)notes.push("第 "+(q.slot+1)+(q.options?" 项":" 格"));
+ if(q.screen_slot!=null)notes.push("画面"+["左上","中上","右上","左下","中下","右下"][q.screen_slot]);
+ if(q.roll){
+  const r=q.roll,d=r.debit;
+  if(r.buy)notes.push("有单独的购买记录");
+  if(r.toggle)notes.push("按钮切换，卡面一致");
+  if(r.status==="item")notes.push("自动换牌");
+  if(r.status==="same"||r.status==="purchase_only")notes.push("不计入刷新");
+  if(d)notes.push((r.payment==="free"?"免费次数 ":"资金 ")+d.before+" → "+d.after);
+  if(r.status==="credit_visible"||r.status==="uncertain")notes.push("扣费待核");
+ }else if(q.payment)notes.push(({paid:"付费",free:"免费",unknown:"费用待核"})[q.payment]);
+ if(q.equipment?.loadout?.supported)notes.push("→ "+q.equipment.loadout.target+" · "+spot(h.slot));
+ else if(d)notes.push("替换面板 "+(d.target||"待核"));else if(h)notes.push("悬停 "+spot(h.slot));
+ const gold=p.old_gold??q.before?.gold,after=p.gold??q.after?.gold;
+ if(q.cashout)notes.push("复查 "+q.cashout.gain.before+" → "+q.cashout.gain.after);
+ else if(!q.roll&&gold!=null&&after!=null)notes.push("金币 "+gold+" → "+after);
+ if(p.width)notes.push("卡位 "+p.old_width+" → "+p.width);
+ if(q.button_check==="direct_lock")notes.push("常规倒计时仍亮，指针停在准备键后出现锁定箭头");
+ else if(q.button_check==="button_ice")notes.push(p.matching.length+" 格同名，按钮和冰层一致");
+ else if(q.button_check==="lock_only")notes.push("可能已超时或通过快捷键准备，操作未定");
+ else if(q.intent==="g.ready")notes.push("准备与等待按钮变化");
+ if(q.motion)notes.push(motionNames[q.motion.kind]);
+ if(q.panel_check)notes.push("地形补查 "+q.panel_check.frames+" 帧");
+ return notes.join(" · ")||q.intent||"保留线索";
+}
+// A null proposal is intentional when a later check rules out a raw action.
+const current=q=>Object.hasOwn(q,"candidate")?q.candidate:q.projection;
+const intentOf=q=>current(q)?.intent.t;
+function isKind(q,k){return !k||k===intentOf(q)||tracker?.matches(q,k)||k==="promote"&&q.automatic||k==="hover"&&(q.equipment?.hover||q.equipment?.dialog)
+ ||k==="wear"&&q.equipment?.loadout?.supported||k==="possible"&&q.action==="sale_window"&&!q.track?.applied||k==="temp"&&q.verb==="item_reorder"
+ ||k==="motion"&&(q.motion||q.track&&["drag","move"].includes(q.action))||k==="exchange"&&q.motion&&q.action==="drag"||k==="clue"&&!current(q)&&!q.automatic}
+function passes(q){
+ const s=$("status").value,t=$("query").value.trim().toLowerCase();
+ return (!round||q.round===round)&&isKind(q,$("kind").value)&&(!tracker||tracker.includes(q))&&
+ (!s||s==="flags"&&q.flags.length||s==="clean"&&!q.flags.length||s==="missing"&&current(q)?.missing.length||
+ s==="pending"&&!notes[q.key]?.status||s==="wrong"&&notes[q.key]?.status==="wrong")&&
+ (!t||[title(q),q.intent,summary(q),q.origin,q.dest,q.options,q.target_name,q.equipment?.dialog?.options,q.motion?.other,q.motion?.origin,tracker?.keywords(q)].join(" ").toLowerCase().includes(t));
+}
+function resetList(prefer){
+ tracker?.highlight();
+ filtered=flattened.filter(passes);buttons.clear();$("list").replaceChildren();
+ $("count").textContent=filtered.length+" / "+flattened.length+" 条";
+ for(const q of filtered){
+  const b=el("button","","step"),part=el("div"),status=markLabels[notes[q.key]?.status];
+  b.dataset.id=q.key;part.append(el("strong",(status?status+"　":"")+title(q),q.flags.length?"risk":""),el("small",summary(q)));
+  b.append(el("span","R"+fmt(q.round),"badge"),part,el("time",clock(q.event_s??q.t_s)));
+  b.onclick=()=>pick(q);$("list").append(b);buttons.set(q.key,b)
+ }
+ if(!filtered.length)$("list").append(el("p","当前筛选下没有记录","pad muted"));
+ pick(filtered.find(q=>q.key===prefer)||filtered[0]);
+}
+function seek(t){
+ pending=t;v.pause();$("clock").textContent=clock(t);
+ if(v.readyState>=1&&Number.isFinite(v.duration)){
+  if(t>v.duration+.1){$("clock").textContent="原片时长不符";return}
+  v.currentTime=Math.max(0,Math.min(t,v.duration-.05));pending=null;
+ }
+}
+function roster(q){
+ const r=film.get(q.round),box=$("roster");box.replaceChildren();
+ function line(k,names){
+  const row=el("div"),part=el("div");row.append(el("small",k),part);
+  if(!names.length)part.append(el("small","暂无读数"));
+  for(const n of names)part.append(el("span",n));box.append(row);
+ }
+ const counts=obj=>Object.entries(obj).map(([n,c])=>n+(c>1?" ×"+c:""));
+ line("上轮上场",counts(r.prior));
+ const at=[...r.buys.map(v=>({...v,delta:1})),...r.changes].filter(x=>x.t<=(q.event_s??q.t_s)).sort((a,b)=>a.t-b.t);
+ line("此前变化",at.map(v=>(v.delta>0?"+":"")+v.delta+" "+v.name));
+ line("末次备战",counts(r.reserve));
+ line("开场提示",r.hints.map(v=>spot(v.cell)+" 推测 "+v.name));
+}
+const byKey=new Map(flattened.map(q=>[q.key,q]));
+function drawLinks(q){
+ const host=$("eventLinks"),z=q.lineage;
+ host.replaceChildren();host.hidden=true;
+ if(!z)return;
+ function link(id,label){
+  const other=byKey.get(q.round+"-"+id);
+  if(!other||id===q.id)return;
+  const a=el("a",label+"　"+title(other));
+  a.href="#r"+q.round+"-e-"+id;
+  a.append(el("small",clock(other.event_s??other.t_s)));
+  a.onclick=e=>{if(location.hash===a.hash){e.preventDefault();route()}};
+  host.append(a);
+ }
+ for(const id of z.parents||[])link(id,z.mode==="group"?"同组合成":"← 来源");
+ if(z.parts>1){link(z.offer,"面板首次出现");link(z.pick,"最终选择")}
+ for(const id of z.children||[])link(id,z.group?"同组招募":"结果 →");
+ host.hidden=!host.childElementCount;
+}
+function pick(q){
+ if(active)buttons.get(active.key)?.classList.remove("on");
+ active=q||null;$("details").hidden=!q;$("roster").parentElement.hidden=!q;
+ tracker?.draw(q);
+ const i=filtered.indexOf(q);
+ $("prevAction").disabled=i<=0;$("nextAction").disabled=i<0||i===filtered.length-1;
+ $("where").textContent=q?(i+1)+" / "+filtered.length:"0 / 0";
+ if(!q){v.pause();return}
+ const b=buttons.get(q.key),list=$("list");b.classList.add("on");
+ const pos=b.getBoundingClientRect(),box=list.getBoundingClientRect();
+ if(pos.top<box.top||pos.bottom>box.bottom)list.scrollTop+=pos.top-box.top-42;
+ $("title").textContent="R"+fmt(q.round)+"　"+title(q);
+ drawLinks(q);
+ $("tag").textContent=q.automatic?"系统自动结算":intentOf(q)||(tracker?"画面观察":"未归类线索");
+ const p=q.proof,d=q.equipment?.dialog,h=q.equipment?.hover,l=q.equipment?.later;
+ const lines=[summary(q)];
+ if(q.event_s!=null)lines.push((q.roll?.confirmed_s!=null?"按刷新扣款时刻 ":"按购买确认时刻 ")+clock(q.event_s)+" 排序，原始记录在 "+clock(q.t_s)+" 收齐。");
+ if(q.motion){
+  const m=q.motion;
+  for(const [side,name]of [["before","拖前"],["after","拖后"]]){
+   const text=Object.entries(m[side]).map(([k,v])=>spot(k)+" "+v.name).join("、");
+   if(text)lines.push(name+"　"+text);
+  }
+  if(m.opening)lines.push("开战时　"+spot(m.dest)+" "+m.opening.name+(m.opening.facing?" 朝"+m.opening.facing:"")+
+   (m.other?"，"+spot(m.origin)+" "+m.other:"")+"。仅作事后对照");
+ }
+ if(q.options)lines.push(q.options.map((v,i)=>v+((q.pick?.slot??q.slot)===i?" ✓":"")).join("　/　"));
+ const draft=$("draft");
+ draft.hidden=!q.screen_names;draft.replaceChildren();
+ if(q.screen_names){
+  lines.push("点击任意卡名查看确认前的画面。勾选位置由本人标记核对，按画面顺序排列。");
+  q.screen_names.forEach((name,i)=>{
+   const hit=p.screen_reads[i],picked=i===q.screen_slot;
+   const cell=el("button",(picked?"✓ ":"")+(name||"未读清"),picked?"picked":"");
+   const pos=["左上","中上","右上","左下","中下","右下"][i];
+   if(hit){
+    const t=hit.times[Math.floor(hit.times.length/2)];
+    cell.append(el("small",pos+" · "+hit.times.length+" 帧"+(hit.ending?" · 末字复核":"")+(q.t_s-t>.6?" · 早帧":"")));
+    cell.title=pos+" · "+clock(t);cell.onclick=()=>seek(t);
+   }else{cell.disabled=true;cell.append(el("small",pos))}
+   draft.append(cell);
+  });
+  if(p.marked?.length){
+   const selected=el("button","看选定后的本人标记"+(q.name?" · "+q.name:""),"marked");
+   selected.onclick=()=>seek(p.marked[Math.floor(p.marked.length/2)]);draft.append(selected);
+  }
+ }
+ if(q.pick)lines.push("浏览过多个选项。最后确认的 "+q.pick.name+" 随后出现在"+spot(q.pick.dest)+"，按同一条记录补查。");
+ if(q.additional==="checkout")lines.push("购买确认 "+p.checkout.covers.length+" 帧，余额 "+p.checkout.debit.before+" → 0。原卡槽售罄，其余卡槽未变。");
+ if(q.additional==="before_roll")lines.push("确认购买 "+p.covers.length+" 帧，售罄后一度剩余 "+p.debit.after+" 金。按 "+p.debit.paid+" 金记录购买，后续货架变化单独复核。");
+ if(q.cashout){
+  const c=q.cashout;
+  lines.push((c.rapid?"短暂出现出售框，随后刷新。":"未读到出售框，按间接证据提出出售候选。")+"指针连续停在"+spot(c.slot)+"，资金 "+c.gain.before+" → "+c.gain.after+"，其余备战格保持不变。");
+  if(c.move)lines.push("上一个移动动作已将同一张卡放入该格。");
+  if(c.after.slots[c.slot])lines.push("该格立即出现另一阶的卡。请同时核对替代物。");
+ }
+ if(q.roll){
+  const r=q.roll;
+  if(r.status==="reward_return")lines.push("右侧奖励确认框与 "+r.linked.length+" 组已记录的领取操作一致，面板关闭后商店仍冻结，不另计刷新。");
+  else lines.push("对比卡槽　相同 "+(r.stable.length+r.frozen_matches.length)+"　已换 "+r.changed.length+"　转售罄 "+r.sold.length);
+  if(r.status==="credit_visible")lines.push("换牌前后都显示 FREE ×"+r.credit+"，金币未变化。画面无法确认免费次数是否先消耗再补回。");
+  if(r.status==="item")lines.push("刚拖动过人事部记录。按特殊刷新保留效果，装备目标单独核对。");
+  lines.push("初扫标记为刷新，以下保留原始读数和风险。");
+ }
+ if(p.rule==="observed")lines.push("本次只记录画面里的两张普通卡、一次同名购买和随后出现的单张同名卡。该干员缺少版本词典条目，精锐状态待人工核对。");
+ if(q.reward_link)lines.push("补查关联　"+(reason[q.reward_link.reason]||"待核")+"　初扫　"+(reason[q.reason]||"待核"));
+ if(q.reward_link?.reason==="sale_bonus")lines.push("吉星 "+q.reward_link.ref+" 出售后，三个选项均为 "+q.reward_link.tier+" 阶。");
+ if(q.reward_link?.modal){
+  const m=q.reward_link.modal;
+  lines.push("地图预览约 "+(m.end-m.start).toFixed(1)+" 秒，"+m.samples+" 帧匹配关闭键。前后三个选项顺序相同，只计最终一次领取。");
+ }
+ if(q.grant_group||q.reward_link?.parents)lines.push("本组有两次合成和两次特殊招募。画面看不出招募与合成的对应顺序，保留为同一组。");
+ if(q.flags.includes("held_offer"))lines.push("末格只有一张零费卡。中途余额没有下降，确认前后余额相同，确认后进入三选一。");
+ if(q.supplemental==="reward_promotion")lines.push(p.pager?.moved?
+    "寻呼模块的单卡仍在等待领取。第二张先从备战区部署，领到第三张后合成。已核对两个场上实例和精锐落点。":p.pager?
+    "寻呼模块给备战区的同名干员。原场上实例延续自上回合，领取第三张后只在原场上格认出精锐落点。":p.queued_extra?
+    "第一张奖励与备战区已有的两张合成。加选前已重新认出精锐，第二张奖励另计。":
+    "选中奖励后凑齐第三张。结算前场上和备战区各一张，结算后连续四帧只剩场上的费用牌。");
+ else if(q.supplemental==="radio_promotion")lines.push("简易通讯机已消耗。当前卡表中第一盟约只有这一名可见干员。根据两张普通卡和精锐落点推断获得了第三张，需人工确认。");
+ else if(q.supplemental==="sale_promotion")lines.push("售出"+p.sale_draw.seller+"后，原有两张同名卡消失，原出售格出现合成结果。卡名符合当前等级和场上人数最多的盟约之一。随机取得第三张的过程未直接拍到，需人工确认。");
+ else if(q.supplemental)lines.push(q.supplemental==="copier_promotion"?
+    (p.panel_s?"替换按钮变红后，原物品格补位并出现溢出提示。在下一次拖动前已认出精锐。":"拟态物质消耗后自动合成。已核对原有两张普通卡和紧接着的奖励面板。"):
+    "补查到一次自动结算。来源为购买确认、即时扣款、原有普通卡和紧接着的奖励面板。");
+ if(q.automatic){
+  const landed=film.get(q.round)?.track?.landings?.find(x=>x.promotion===q.id);
+  const before=p.before?.slots||p.previous||[],after=p.after?.slots||(landed?[landed.slot]:[]);
+  lines.push((p.before?.slots?"合成前":"上轮上场")+"　"+(before.map(spot).join("、")||"未读全")+"　合成后　"+(after.map(spot).join("、")||"未读全"));
+ }
+ const kit=q.equipment?.loadout;
+ if(q.equipment?.reorder){
+  const r=q.equipment.reorder,layout=a=>a.map(v=>v==null?"空":v+"阶").join("　");
+  lines.push("拖前　"+layout(r.before),"拖后　"+layout(r.after),r.swapped?"两格物品互换":"移到另一个空格");
+ }
+ if(kit){
+  lines.push("前后实见　"+kit.target+" "+spot(kit.slot)+"　装备格 "+(kit.before??"?")+" → "+(kit.after??"?"));
+  lines.push((kit.consumable?"使用时消耗":"常规装备")+" · "+(kit.removed_x==null?"未确认物品栏单格减少":kit.item_tier+" 阶物品减少一格")+
+    (kit.supported?"":" · 使用结果待核"));
+ }else if(h)lines.push("悬停 "+spot(h.slot)+(h.prior_name?"，此前见过 "+h.prior_name:"")+"。实际落点待核");
+ if(d)lines.push("原有装备　"+d.options.map(x=>x||"未读清").join(" / ")+(d.pointer==null?"":"　指针停留在第 "+(d.pointer+1)+" 项"));
+ if(l)lines.push("稍后同名同格面板　"+l.lost+" → "+l.gained+"，仅比较前后差异");
+ $("why").replaceChildren(...lines.map(line=>el("div",line)));
+ $("flags").textContent=q.flags.map(x=>flags[x]||x).join(" · ");
+ $("proof").replaceChildren();
+ const evidence=q.event_s==null?q.evidence:[...q.evidence,["原始记录时刻",q.t_s]];
+ for(const [name,t] of evidence){
+  const button=el("button",name);button.append(el("small",clock(t)));
+  button.onclick=()=>seek(t);$("proof").append(button)
+ }
+ const missing=current(q)?.missing||[];
+ $("missing").textContent=missing.length?"缺少接口字段　"+missing.join("、"):current(q)?"意图待人工确认，未核对合法动作掩码":"不生成玩家指令";
+ if(q.candidate&&q.candidate.intent.t!==q.intent)$("missing").textContent="待核候选 "+q.candidate.intent.t+(q.candidate.missing.length?"，仍缺 "+q.candidate.missing.join("、"):"")+"。原始记录不变。";
+ $("raw").textContent=JSON.stringify({intent:q.projection,candidate:q.candidate,lineage:q.lineage,proof:q.proof,roll:q.roll,receipt:q.receipt,equipment:q.equipment,motion:q.motion,track:q.track,round:film.get(q.round).track},null,2);
+ $("note").value=notes[q.key]?.text||"";verdict();roster(q);seek(q.event_s??q.t_s);
+}
+function verdict(){
+ const state=notes[active.key]?.status;
+ for(const key of ["ok","wrong","unsure"])$(key).classList.toggle("on",state===key);
+ $("feedback").textContent=state?markLabels[state]:"未复核";
+}
+function save(status){
+ if(!active)return;
+ const q=active;
+ notes[q.key]={round:q.round,id:q.id,t_s:q.t_s,status:status||notes[q.key]?.status||"note",text:$("note").value};
+ try{localStorage.setItem(storage,JSON.stringify(notes));$("saved").textContent="本机暂存 "+Object.keys(notes).length+" 条"}
+ catch{$("saved").textContent="无法暂存，请导出校对"}
+ verdict();
+ buttons.get(q.key).querySelector("strong").textContent=markLabels[notes[q.key].status]+"　"+title(q);
+ if(status&&$("status").value==="pending")resetList(filtered[filtered.indexOf(q)+1]?.key);
+}
+function setRound(n){
+ round=n;for(const b of $("rounds").children)b.classList.toggle("on",+b.dataset.round===n);
+ $("span").textContent=n?clock(film.get(n).start)+" – "+clock(film.get(n).end):data.rounds.length+" 个回合";
+}
+function route(){
+ tracker?.clear();
+ const jump=/^#r(\d+)-e-([\w.-]+)$/.exec(location.hash);
+ if(jump&&film.has(+jump[1])){
+  $("kind").value="";$("query").value="";$("status").value="";
+  setRound(+jump[1]);resetList(+jump[1]+"-"+jump[2]);return
+ }
+ const m=/^#(?:r(\d+)-?)?([a-zA-Z.]*)$/.exec(location.hash);
+ const n=Number(m?.[1]),code=m?.[2]||"";
+ const k=({level:"g.levelUp",band:"g.band",choice:"g.choice",sell:"g.sell",reward:"g.reward",move:"g.move",equip:"g.equip"})[code]||code;
+ $("kind").value=groups[k]?k:"";$("query").value="";$("status").value="";
+ setRound(film.has(n)?n:0);resetList();
+}
+$("heading").textContent="第 "+data.game+" 局　·　"+(tracker?"实例队列复核":"整备轨迹复核");
+$("kind").add(new Option("所有动作与线索",""));
+for(const [k,name]of Object.entries(groups)){
+ const n=flattened.filter(q=>isKind(q,k)).length,opt=new Option(name+"　"+n,k);
+ opt.disabled=!n;$("kind").add(opt);
+}
+for(const n of [0,...film.keys()]){
+ const b=el("button",n?fmt(n):"全局");b.dataset.round=n;
+ b.onclick=()=>{setRound(n);resetList()};$("rounds").append(b)
+}
+for(const key of ["kind","status"])$(key).onchange=()=>resetList();
+$("query").oninput=()=>resetList(active?.key);
+$("prevAction").onclick=()=>pick(filtered[filtered.indexOf(active)-1]);
+$("nextAction").onclick=()=>pick(filtered[filtered.indexOf(active)+1]);
+for(const key of ["ok","wrong","unsure"])$(key).onclick=()=>save(key);
+$("note").oninput=()=>save();
+$("download").onclick=()=>{
+ const blob=new Blob([JSON.stringify({schema:1,game:data.game,profile:data.profile,records:Object.values(notes)},null,2)],{type:"application/json"});
+ const a=el("a");a.href=URL.createObjectURL(blob);a.download="G"+data.game+(tracker?"-ledger":"-prep")+"-review.local.json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2500)
+};
+function openFilm(src){$("empty").hidden=true;v.src=src;v.load()}
+$("file").onchange=e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ if(localVideo)URL.revokeObjectURL(localVideo);
+ localVideo=URL.createObjectURL(f);pending=active?.t_s||0;openFilm(localVideo)
+};
+v.onloadedmetadata=()=>seek(pending??active?.t_s??0);
+v.onerror=()=>{$("empty").hidden=false;$("empty").querySelector("span").textContent="无法播放，请选择这局的原片"};
+v.ontimeupdate=()=>{if(pending==null)$("clock").textContent=clock(v.currentTime)};
+$("back").onclick=()=>seek((pending??v.currentTime)-.1);
+$("next").onclick=()=>seek((pending??v.currentTime)+.1);
+$("speed").onchange=()=>v.playbackRate=+$("speed").value;
+$("play").onclick=()=>{if(active&&v.readyState>=1){seek(Math.max(film.get(active.round).start,active.evidence[0][1]-1));v.play().catch(()=>{})}};
+document.addEventListener("keydown",e=>{
+ if(["TEXTAREA","INPUT","SELECT","VIDEO"].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(e.key==="ArrowDown")$("nextAction").click();else if(e.key==="ArrowUp")$("prevAction").click();
+ else if(e.key===",")$("back").click();else if(e.key===".")$("next").click();else return;
+ e.preventDefault();
+});
+window.addEventListener("hashchange",route);route();if(data.video)openFilm(data.video);
+</script>
+</body>
+</html>

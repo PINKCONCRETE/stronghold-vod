@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复奏 · 模板管理</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#1c302d; --muted:#60716d; --line:#dce2dc; --paper:#f7f8f4; --green:#116553;
+  --pine:#12493e; --mint:#e0f1e9; --amber:#905211; --sand:#fcf0d9;
+  --mono:"Cascadia Mono",Consolas,monospace;
+  font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,figure {margin:0}
+button,input,select {font:inherit; color:inherit; min-width:0}
+button,select {cursor:pointer}
+button,input,select,.search {border:1px solid #d3dbd5; background:white; border-radius:7px}
+button,select {padding:7px 12px; min-height:36px}
+button {display:inline-flex; align-items:center; justify-content:center; gap:7px; line-height:1.35}
+button:hover:not(:disabled),select:hover {border-color:#85ab9d; color:var(--pine); background:#f2f9f5}
+button:disabled,input:disabled {opacity:.52; cursor:default}
+button.primary {background:var(--pine); color:white; border-color:var(--pine); font-weight:600}
+button.primary:hover:not(:disabled) {background:var(--green); color:white}
+button.flat {border-color:transparent; background:none; color:var(--green); padding:4px 7px}
+:focus-visible,.search:focus-within {outline:3px solid #479b87; outline-offset:2px}
+[hidden] {display:none!important}
+svg {width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+small,.small {font-size:12px; color:var(--muted)}
+code {font:12px/1.5 var(--mono); color:var(--muted); overflow-wrap:anywhere}
+.row {display:flex; align-items:center; gap:9px}
+.between {justify-content:space-between}
+.wrap {flex-wrap:wrap}
+.grow {flex:1; min-width:0}
+.heading {font-size:16px; font-weight:650; line-height:1.45; overflow-wrap:anywhere}
+header {position:sticky; top:0; z-index:4; background:#fffefa; border-bottom:1px solid var(--line)}
+.mast,.layout {max-width:1820px; margin:auto; display:flex}
+.mast {height:68px; align-items:center; padding:0 30px; gap:12px}
+.mark {width:35px; height:35px; padding:6px; border-radius:10px; background:var(--pine); color:#badfd1}
+.brand {font-size:18px; font-weight:700; letter-spacing:.03em}
+.product {border-left:1px solid var(--line); padding-left:15px; margin-left:4px; color:var(--muted)}
+#save-state {font-size:13px; color:var(--muted); margin-right:5px; display:flex; gap:6px; align-items:center}
+#save-state.changed {color:var(--amber)}
+aside {width:216px; flex:none; border-right:1px solid var(--line); background:#f1f4ee}
+.rail {position:sticky; top:68px; height:calc(100dvh - 68px); display:flex; flex-direction:column; padding:14px; overflow:auto}
+.nav-label {padding:20px 12px 8px; font-size:12px; color:var(--muted); letter-spacing:.1em}
+nav button {width:100%; justify-content:flex-start; text-align:left; font-weight:500; border:0; border-radius:8px;
+  background:transparent; padding:12px; gap:10px; margin-bottom:3px; color:#3e5751; white-space:nowrap}
+nav button small {font-size:12px; margin-left:auto}
+nav button[aria-current=page],nav button[aria-current=page]:hover:not(:disabled) {color:#fff; background:var(--pine)}
+nav button[aria-current=page] small {color:#cbe5da}
+.foot {margin-top:auto; padding:26px 10px 5px; color:var(--muted); font-size:12px}
+.foot strong {color:var(--pine); font-weight:600}
+.foot code {white-space:nowrap}
+.foot #source {display:block; margin:4px 0 10px; font-size:11px; white-space:normal}
+main {flex:1; min-width:0; padding:30px clamp(22px,2.65vw,50px) 48px}
+h1 {font-size:26px; line-height:1.3; letter-spacing:.035em}
+#intro {font-size:13px; color:var(--muted); margin-top:7px; max-width:72em}
+#stats {font-size:13px; color:var(--muted); text-align:right}
+#stats strong {font-size:19px; color:var(--pine); margin:0 4px; font-weight:650}
+.tools {margin-top:23px; padding-bottom:16px; gap:10px; border-bottom:1px solid var(--line)}
+.search {padding:0 10px; display:flex; align-items:center; gap:8px; color:var(--muted); min-width:190px; flex:1; max-width:390px}
+.search input {outline:none; border:0; padding:7px 0; width:100%; color:var(--ink)}
+.tools select {max-width:100%}
+#tabs {display:flex; align-items:center; flex-wrap:wrap; gap:5px}
+#tabs button {border:0; background:none; border-radius:6px; font-size:13px; padding:6px 11px; min-height:32px; color:#51655e}
+#tabs button:hover {background:#eaf1eb}
+#tabs button[aria-pressed=true] {background:#d9ebe1; color:#0f5a48; font-weight:650}
+.filters {padding:14px 0 18px; min-height:64px}
+.filters:has(#tabs:empty) {min-height:0; padding:10px 0 14px; justify-content:flex-end}
+#result {white-space:nowrap; color:var(--muted); font-size:13px}
+#grid {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,266px),1fr)); gap:16px; align-items:start}
+#grid.people,#grid.stages {grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+#grid.icons {grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr))}
+#grid.themes,#grid.digits {grid-template-columns:repeat(auto-fill,minmax(min(100%,316px),1fr))}
+#grid.rules {grid-template-columns:1fr}
+article {border:1px solid var(--line); border-radius:12px; padding:16px; background:white; min-width:0; box-shadow:0 2px 3px #142b2205}
+article:hover {border-color:#b7c9bf}
+article .meta {color:var(--muted); font-size:12px; overflow-wrap:anywhere}
+.chip {padding:3px 8px; display:inline-flex; align-items:center; font-size:12px; line-height:1.4; gap:6px; border-radius:5px;
+  color:#58645e; background:#eef0ec; white-space:nowrap; flex:none}
+.live,.checked {color:#12624e; background:var(--mint)}
+.live:before {content:""; border-radius:50%; background:#1e8168; width:6px; height:6px}
+.warn {background:var(--sand); color:var(--amber)}
+.cue .heading {margin:2px 0 11px}
+.picture {border:0; position:relative; display:flex; align-items:center; justify-content:center; padding:0; width:100%;
+  border-radius:7px; overflow:hidden; background-color:#e8eeea; color:var(--muted); cursor:zoom-in}
+.picture:hover:not(:disabled) {background-color:#dce8e1}
+.picture img {max-width:100%; max-height:100%; display:block; object-fit:contain}
+.sample .picture,.sample .picture:hover:not(:disabled),.enlarged {
+  height:88px; color:#d0dcd7; background-color:#263532;
+  background-image:radial-gradient(#ffffff15 .8px,transparent .9px); background-size:10px 10px}
+.sample .picture img {width:87%; height:55%}
+.sample .picture:hover:not(:disabled) {background-color:#31453f}
+.sample.off img {opacity:.47}
+.sample + .sample {margin-top:10px}
+.sample-line {padding:7px 0 3px; font-size:12px; color:var(--muted)}
+.sample-line .flat {min-height:24px; padding:0 2px; color:#97512c}
+.switch {display:inline-flex; align-items:center; gap:6px; white-space:nowrap; cursor:pointer; color:#465d56}
+.sample-switch {appearance:none; position:relative; border:0; margin:0; width:28px; height:17px; border-radius:20px; cursor:pointer; background:#afbcb6}
+.sample-switch:checked {background:var(--green)}
+.sample-switch:after {content:""; position:absolute; left:3px; top:3px; width:11px; height:11px; border-radius:100%; background:white}
+.sample-switch:checked:after {left:14px}
+.tune {margin-top:9px; padding-top:11px; border-top:1px solid #e9ece8; font-size:13px}
+.stepper {gap:0}
+.stepper button {font-size:16px; height:32px; min-height:32px; width:28px; padding:0; color:var(--green)}
+.stepper button:first-child {border-radius:6px 0 0 6px; border-right:0}
+.stepper button:last-child {border-radius:0 6px 6px 0; border-left:0}
+.threshold {appearance:textfield; width:58px; padding:4px 1px; text-align:center;
+  height:32px; border-radius:0; font-family:var(--mono)}
+.threshold::-webkit-inner-spin-button,.threshold::-webkit-outer-spin-button {-webkit-appearance:none}
+.threshold:invalid {border-color:#b74725}
+.add-button {min-height:32px; padding:4px 7px; color:var(--green); font-size:13px}
+details {margin-top:11px; font-size:12px; color:var(--muted); overflow-wrap:anywhere}
+summary {cursor:pointer; width:fit-content}
+details p {margin-top:4px}
+.review {font-size:13px; border:1px solid #d8e1db; padding:5px; min-height:32px}
+.review.checked,.review.warn {border-color:transparent}
+.media {display:grid; grid-template-columns:repeat(auto-fit,minmax(54px,1fr)); gap:8px; margin-top:14px}
+.media figure {text-align:center; min-width:0}
+.media .picture {height:98px}
+.media figcaption {font-size:12px; color:var(--muted); padding-top:6px}
+.picture.placeholder {cursor:default; background:#f4f5f1; font-size:12px}
+.stages .picture {height:auto; aspect-ratio:16/9}
+.stages img {width:100%}
+.themes .picture {height:135px; background-color:#314340}
+.icons .picture {height:92px; margin:12px 0; background:#e4eae5}
+.icons h3 {font-size:14px; min-height:2.9em}
+.icons .review {width:100%; margin-top:10px}
+.digits .media {grid-template-columns:repeat(6,1fr)}
+.digits .picture {height:65px; background-color:#263532}
+.digits .picture img {width:78%; image-rendering:pixelated}
+.digits .picture:hover:not(:disabled),.themes .picture:hover:not(:disabled) {background-color:#40504e}
+.face {width:92px; height:116px; background:#263532; flex:none}
+.face img {width:100%}
+.card-info {line-height:1.8; margin-bottom:14px; gap:14px}
+.card-name {width:100%; padding:6px 9px; font-size:13px}
+.card-name:invalid {border-color:#b74725}
+.labels {gap:6px}
+.labels button {padding:4px 8px; font-size:13px; white-space:nowrap; min-height:34px}
+.rules article {padding:20px 23px}
+.rules p {margin:6px 0 14px; color:#435d53}
+.rules button {min-height:30px; font-size:13px; gap:8px; padding:4px 9px}
+.empty {grid-column:1/-1; padding:58px 16px; text-align:center; background:white; border:1px dashed #c7d4ca; border-radius:12px}
+.empty p {color:var(--muted); margin:8px 0 16px}
+#pager {margin-top:22px; justify-content:center; gap:16px}
+#toast {position:fixed; z-index:6; inset:auto 12px 23px; margin:auto; width:fit-content; max-width:calc(100% - 24px);
+  background:#143c34; color:white; padding:12px 18px; border-radius:9px; box-shadow:0 5px 24px #12262227; overflow-wrap:anywhere}
+#toast.error {background:#843f27}
+dialog {border:0; padding:18px; width:min(660px,94vw); max-height:92dvh; border-radius:14px; color:var(--ink)}
+dialog::backdrop {background:#0a211ec2}
+.enlarged {margin-top:14px; height:min(480px,68dvh); display:grid; place-items:center; border-radius:9px}
+.enlarged img {width:94%; height:90%; max-height:min(432px,60dvh); object-fit:contain}
+@media(max-width:1120px) {
+  aside {width:190px}
+  .rail {padding:10px}
+  main {padding:24px}
+  #stats {text-align:left}
+  .tools {margin-top:16px}
+}
+@media(max-width:860px) {
+  .layout {display:block}
+  aside {width:100%; border-right:0; border-bottom:1px solid var(--line)}
+  .rail {position:static; padding:8px 14px; height:auto}
+  nav {display:grid; grid-template-columns:repeat(4,1fr); gap:3px}
+  nav button {margin:0; padding:8px; font-size:13px; gap:6px}
+  .nav-label,.foot,.product {display:none}
+  .mast {height:60px; padding:0 18px}
+  main {padding:20px 18px}
+  #grid {gap:12px}
+  h1 {font-size:23px}
+  #stats strong {font-size:16px}
+}
+@media(max-width:600px) {
+  .rail {padding:7px 8px}
+  nav button {justify-content:center; padding:7px 3px; font-size:12px}
+  nav button svg,nav button small {display:none}
+  .mast {padding:9px 14px; flex-wrap:wrap; height:auto; gap:6px}
+  .mark {width:29px; height:29px; padding:4px}
+  .brand {font-size:16px}
+  .mast button {padding:7px 9px; font-size:13px; min-height:34px}
+  .mast button svg {display:none}
+  #save-state {order:5; flex:1 0 100%; margin:0; font-size:12px}
+  #save-state:not(.changed) {display:none}
+  #save-state svg {width:15px; height:15px}
+  main {padding:18px 14px 34px}
+  .tools {gap:8px; padding-bottom:12px}
+  .search {max-width:none; flex:1 0 100%}
+  .tools select {flex:1 1 113px; min-width:113px; padding:7px 4px; font-size:13px}
+  .tools .grow {display:none}
+  #reset {width:36px; font-size:0; gap:0; background:white; border-color:var(--line)}
+  #tabs {gap:3px}
+  #tabs button {padding:6px 9px}
+  .filters {padding:10px 0 13px; gap:5px}
+  #result {font-size:12px}
+  #grid.icons {grid-template-columns:repeat(2,minmax(0,1fr))}
+  article {padding:14px}
+  .icons article {padding:11px}
+  .people .media {grid-template-columns:repeat(3,1fr)}
+  .people .media:has(figure:nth-child(2):last-child) {grid-template-columns:repeat(2,1fr)}
+  .media .picture {height:88px}
+  .stages .picture {height:auto}
+  .digits .picture {height:60px}
+  .themes .picture {height:120px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div class="mast">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m3 8 9-5 9 5-9 5z" fill="currentColor"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>
+    </svg>
+    <span class="brand">模板管理</span><span class="product">复奏 · 录播校对</span>
+    <div class="grow"></div>
+    <span id="save-state" role="status"></span>
+    <button id="import">导入配置</button>
+    <input hidden type="file" id="upload" accept=".json,application/json" aria-label="导入配置文件">
+    <button id="export" class="primary">导出配置</button>
+  </div></header>
+  <div class="layout">
+    <aside><div class="rail">
+      <nav aria-label="模板目录"></nav>
+      <div class="foot">
+        <strong class="row" id="local">仅在本机处理</strong>
+        <code id="source"></code>
+        <p>更改只保留在当前页面。导出 JSON 后，在扫描时用 <code>--settings</code> 加载。</p>
+      </div>
+    </div></aside>
+    <main>
+      <div class="row wrap between">
+        <h1></h1><div id="stats"></div>
+      </div>
+      <p id="intro"></p>
+      <div class="tools row wrap">
+        <label class="search"><input type="search" id="search" placeholder="搜索名称或 ID" aria-label="在当前目录搜索" autocomplete="off"></label>
+        <select id="filter" aria-label="按状态筛选"></select>
+        <select id="view" aria-label="显示的外观视图" hidden></select>
+        <div class="grow"></div>
+        <button class="flat" id="reset" aria-label="清除筛选" title="清除筛选">清除筛选</button>
+      </div>
+      <div class="row wrap between filters">
+        <div id="tabs" role="group" aria-label="分组筛选"></div>
+        <div id="result" role="status"></div>
+      </div>
+      <section id="grid" aria-label="目录内容"></section>
+      <div class="row" id="pager"></div>
+    </main>
+  </div>
+  <datalist id="dictionary"></datalist>
+</div>
+<div role="status" id="toast" hidden></div>
+<dialog aria-labelledby="photo-title">
+  <div class="row between"><h2 id="photo-title" class="heading"></h2><button id="close">关闭</button></div>
+  <div class="enlarged"><img alt=""></div>
+</dialog>
+<script type="application/json" id="atlas-data">/*ATLAS_DATA*/</script>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const D = JSON.parse($("#atlas-data").textContent);
+$("#atlas-data").remove();
+
+const S = D.source;
+const dictionary = new Set(S.vocabulary);
+const icons = {
+  cues:"M4 6h5m4 0h7M4 18h9m4 0h3M4 12h1m4 0h11M9 4h4v4H9zM5 10h4v4H5zM13 16h4v4h-4z",
+  digits:"M5 8h15M4 16h15M10 3 7 21M17 3l-3 18",
+  people:"M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-1a8 6 0 0 1 16 0v1",
+  stages:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15",
+  themes:"M3 4h18v16H3zM3 9h18M9 9v11",
+  icons:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  misses:"M5 3h14v18H5zM9 9a3 3 0 1 1 4 2.8q-1 .2-1 1.7M12 17h.01",
+  rules:"M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
+  lock:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+  search:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5",
+  upload:"M12 16V3M7 8l5-5 5 5M4 15v5h16v-5",
+  download:"M12 3v13M7 11l5 5 5-5M4 15v5h16v-5",
+  reset:"M4 10a8 8 0 1 1 2 8M4 4v6h6", plus:"M5 12h14M12 5v14",
+  edit:"m4 16 12-12 4 4-12 12H4zM14 6l4 4",
+  check:"m4 12 5 5L20 6"
+};
+function icon(key) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg");
+  const line = document.createElementNS(ns,"path");
+  svg.setAttribute("viewBox","0 0 24 24");
+  svg.setAttribute("aria-hidden","true");
+  line.setAttribute("d",icons[key]);
+  svg.append(line);
+  return svg;
+}
+function node(tag, cls="", text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function row(cls,...parts) {
+  const el = node("div","row " + cls);
+  el.append(...parts);
+  return el;
+}
+function button(text, cls, action) {
+  const el = node("button",cls,text);
+  el.type = "button";
+  el.onclick = action;
+  return el;
+}
+function setOptions(el, values) {
+  el.replaceChildren(...values.map(v => new Option(v,v)));
+}
+function title(text) { return node("h3","heading",text); }
+function tag(text, cls="") { return node("span","chip " + cls,text); }
+const dialog = $("dialog");
+$("#close").onclick = () => dialog.close();
+dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+function photo(data, caption, type="webp") {
+  if (!data) return node("div","picture placeholder","暂无图");
+  const img = new Image();
+  img.src = "data:image/" + type + ";base64," + data;
+  img.alt = caption;
+  const open = button("","picture",() => {
+    $("#photo-title").textContent = caption + "  ·  " + img.naturalWidth + " × " + img.naturalHeight;
+    const zoom = $(".enlarged img");
+    zoom.src = img.src;
+    zoom.alt = caption;
+    dialog.showModal();
+  });
+  open.title = "放大查看 · " + caption;
+  open.append(img);
+  return open;
+}
+let timer;
+function notice(text, error=false) {
+  clearTimeout(timer);
+  const el = $("#toast");
+  el.textContent = text;
+  el.classList.toggle("error",error);
+  el.hidden = false;
+  timer = setTimeout(() => { el.hidden = true; },error ? 7000 : 3500);
+}
+let dirty = false, busy = false;
+const drafts = new Map();
+function saveState() {
+  const el = $("#save-state");
+  const changed = dirty || drafts.size > 0;
+  el.classList.toggle("changed",changed);
+  const line = drafts.size ? drafts.size + " 条卡名待确认" : dirty ? "更改尚未导出" : "离线模式";
+  el.replaceChildren(icon(changed ? "edit" : "lock"),line);
+}
+window.addEventListener("beforeunload",e => {
+  if (dirty || drafts.size || busy) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+async function run(job) {
+  if (busy) return;
+  busy = true;
+  $("#app").inert = true;
+  try { await job(); }
+  catch (error) { notice(error.message || "操作失败，请检查文件。",true); }
+  finally { busy = false; $("#app").inert = false; }
+}
+const record = obj => obj !== null && typeof obj === "object" && !Array.isArray(obj);
+function requireValid(ok, msg) { if (!ok) throw new Error(msg); }
+function validThreshold(v) { return Number.isFinite(v) && v >= 0.5 && v <= 1; }
+function bytes64(bytes) {
+  let binary = "";
+  for (let i=0; i<bytes.length; i+=8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(binary);
+}
+function from64(png,limit) {
+  requireValid(typeof png === "string" && png.length <= limit && /^[A-Za-z0-9+/]+={0,2}$/.test(png),
+    "PNG 数据格式或大小不正确。");
+  let binary;
+  try { binary = atob(png); } catch { throw new Error("PNG 编码错误。"); }
+  requireValid(btoa(binary) === png,"PNG 编码不完整。");
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+async function digest(bytes) {
+  requireValid(!!globalThis.crypto?.subtle,"当前浏览器不支持离线校验，请用浏览器直接打开本地 HTML。");
+  const out = await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(out), n => n.toString(16).padStart(2,"0")).join("");
+}
+function dimensions(cue) {
+  const [x,y,r,b] = cue.geometry[0];
+  return [r-x,b-y];
+}
+// Template identity uses the PNG file bytes. Card identity uses decoded BGR pixels.
+async function inspectPNG(bytes, width, height, card=false) {
+  const header = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  requireValid(bytes.length >= 33 && bytes.length <= 1048576 &&
+    header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a &&
+    header.getUint32(8) === 13 && header.getUint32(12) === 0x49484452,"请选择不超过 1 MiB 的有效 PNG。");
+  requireValid(header.getUint32(16) === width && header.getUint32(20) === height,
+    "需要 " + width + " × " + height + " 像素的 PNG，不能缩放。");
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(new Blob([bytes],{type:"image/png"}),
+      {colorSpaceConversion:"none",premultiplyAlpha:"none"});
+  } catch { throw new Error("无法解码此 PNG。"); }
+  const surface = document.createElement("canvas");
+  surface.width = width;
+  surface.height = height;
+  const ctx = surface.getContext("2d");
+  ctx.drawImage(bitmap,0,0);
+  bitmap.close();
+  const rgba = ctx.getImageData(0,0,width,height).data;
+  const pixels = new Uint8Array(width*height*(card ? 3 : 1));
+  for (let i=0,k=0; i<rgba.length; i+=4) {
+    const [r,g,b] = [rgba[i],rgba[i+1],rgba[i+2]];
+    if (card) { pixels[k++]=b; pixels[k++]=g; pixels[k++]=r; }
+    else pixels[k++] = (9798*r + 19235*g + 3735*b) >> 15;
+  }
+  const mean = pixels.reduce((s,x)=>s+x,0)/pixels.length;
+  requireValid(pixels.reduce((s,x)=>s+(x-mean)**2,0) >= 4*pixels.length,
+    "图像对比度过低，请选择内容清晰的样本。");
+  if (card) {
+    // Match faces.informative on the inner card, without its border and price.
+    const sums = [0,0,0], squares = [0,0,0], count = (64-12)*(53-9);
+    for (let y=12; y<64; y++) for (let x=9; x<53; x++) for (let channel=0; channel<3; channel++) {
+      const v = pixels[3*(y*width+x)+channel];
+      sums[channel] += v;
+      squares[channel] += v*v;
+    }
+    requireValid(sums.some((s,c)=>squares[c]*count-s*s>=16*count*count),"卡面主体不清晰，请选择其他卡面。");
+  }
+  return digest(card ? pixels : bytes);
+}
+async function extraSample(cue,bytes,enabled) {
+  requireValid(typeof enabled === "boolean","样本开关无效。");
+  requireValid(cue.samples.filter(s=>s.extra).length < 8,"每个控件最多补充 8 张样本。");
+  const sha = await inspectPNG(bytes,...dimensions(cue));
+  requireValid(!cue.samples.some(s=>s.sha===sha),"这个控件已有相同的 PNG。");
+  return {sha,png:bytes64(bytes),clock:"",extra:true,enabled};
+}
+async function checkedLabel(item) {
+  requireValid(record(item) && typeof item.name === "string" && item.name.trim() &&
+    Array.from(item.name.trim()).length <= 120,"卡面名称无效。");
+  const name = item.name.trim();
+  requireValid(!dictionary.size || dictionary.has(name),"卡名未收录在词典中，请重新选择。");
+  const sha = await inspectPNG(from64(item.png,40000),58,74,true);
+  requireValid(item.id === sha.slice(0,24),"卡面校验失败，图片与编号不一致。");
+  return {id:item.id,png:item.png,name};
+}
+let cues = structuredClone(D.cues);
+let reviews = new Map(Object.entries(D.reviews));
+let labels = new Map(D.labels.map(x => [x.id,x]));
+function settings() {
+  const result = {};
+  for (const cue of cues) {
+    if (!cue.geometry) continue;
+    result[cue.id] = {
+      threshold:cue.threshold,
+      disabled:cue.samples.filter(s=>!s.extra && !s.enabled).map(s=>s.sha),
+      extra:cue.samples.filter(s=>s.extra).map(({png,enabled})=>({png,enabled}))
+    };
+  }
+  return {schema:D.schema,bank:D.bank,cues:result,reviews:Object.fromEntries(reviews),cards:[...labels.values()]};
+}
+// Validate into separate objects so a bad row cannot leave a partially applied import.
+async function parseSettings(file) {
+  let raw;
+  try { raw = JSON.parse(await file.text()); }
+  catch { throw new Error("无法读取配置，请选择有效的 JSON 文件。"); }
+  requireValid(record(raw) && raw.schema === D.schema && raw.bank === D.bank,
+    "配置版本或模板库不匹配，请使用当前模板库导出的配置。");
+  const next = structuredClone(D.cues);
+  const keys = new Set(next.filter(c=>c.geometry).map(c=>c.id));
+  requireValid(record(raw.cues) && Object.keys(raw.cues).every(k=>keys.has(k)),"配置包含当前模板库没有的控件。");
+  const {reviews:checks={},cards=[]} = raw;
+  requireValid(record(checks) && Object.entries(checks).every(([k,v])=>
+    Array.from(k).length<=240 && D.statuses.includes(v)),"资源核对记录无效。");
+  requireValid(Array.isArray(cards) && cards.length<=4096,"卡面记录无效或超过 4096 条。");
+  for (const cue of next) {
+    if (!cue.geometry) continue;
+    const item = Object.hasOwn(raw.cues,cue.id) ? raw.cues[cue.id] : {};
+    requireValid(record(item),"控件配置无效。");
+    const {threshold=cue.default_threshold,disabled=[],extra=[]} = item;
+    requireValid(validThreshold(threshold),"匹配阈值必须是 0.5 到 1 之间的数值。");
+    cue.threshold = threshold;
+    cue.samples = cue.samples.filter(s=>!s.extra);
+    requireValid(Array.isArray(disabled) && disabled.every(sha=>cue.samples.some(s=>s.sha===sha)),
+      "停用列表包含未知的原始样本。");
+    for (const sample of cue.samples) sample.enabled = !disabled.includes(sample.sha);
+    requireValid(Array.isArray(extra) && extra.length<=8,"每个控件最多补充 8 张样本。");
+    for (const sample of extra) {
+      requireValid(record(sample),"补充样本无效。");
+      const {png,enabled=true} = sample;
+      cue.samples.push(await extraSample(cue,from64(png,1398104),enabled));
+    }
+  }
+  const cardsById = new Map();
+  for (const item of cards) {
+    const entry = await checkedLabel(item);
+    requireValid(!cardsById.has(entry.id),"配置中存在重复卡面。");
+    cardsById.set(entry.id,entry);
+  }
+  return [next,new Map(Object.entries(checks)),cardsById];
+}
+$("#import").onclick = () => $("#upload").click();
+$("#upload").onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  run(async () => {
+    const verified = await parseSettings(file);
+    if ((dirty || drafts.size) && !confirm("导入会替换当前尚未导出的更改和卡名草稿。继续导入吗？")) return;
+    [cues,reviews,labels] = verified;
+    dirty = false;
+    drafts.clear();
+    saveState();
+    render();
+    notice("已导入配置，包括 " + labels.size + " 条卡名和 " + reviews.size + " 条核对记录。");
+  });
+};
+$("#export").onclick = () => {
+  if (drafts.size) {
+    navigate("misses");
+    $("#filter").value = "待确认";
+    render();
+    notice("请先确认或撤回卡名草稿，再导出配置。",true);
+    return;
+  }
+  const blob = new Blob([JSON.stringify(settings(),null,2) + "\n"],{type:"application/json"});
+  const link = node("a");
+  link.download = "templates-" + D.bank.slice(0,8) + ".json";
+  link.href = URL.createObjectURL(blob);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  dirty = false;
+  saveState();
+  notice("已请求下载配置。扫描时用 --settings 指定保存的 JSON。");
+};
+
+
+const sections = {
+  cues:["控件模板","按控件调整匹配阈值和样本。已接入的控件会参与扫描，仅参考的控件只供比对。"],
+  digits:["共享数字","用于金币、普通刷新价格和没有专用字形时的免费次数。数字 1 另做宽高和笔画检查。这里的字形由程序生成，只读。免费次数专用字形在控件页维护。"],
+  misses:["未识别卡面","同类卡面按出现次数合并。确认的卡名只在原识别未命中时提供补充，不会改写已扫描的结果。"],
+  people:["干员与皮肤","按外观核对头像、立绘和正背面小人。这里只记录核对状态，不会改变扫描结果。"],
+  stages:["地图","对照同一地图在整备期和战斗期的地形。核对记录仅供参考。"],
+  themes:["UI 主题","按主题对照普通、五级与六级卡框。核对记录仅供参考。"],
+  icons:["图标","按类型核对图标和名称。共用一张图的名称列在一起，核对记录仅供参考。"],
+  rules:["证据规则","查看各类动作需要的证据。点击控件名称可检查对应的模板和启用状态。"]
+};
+const assetKeys = ["people","stages","themes","icons"];
+const byId = key => cues.find(x=>x.id===key);
+const enabled = cue => cue.samples.some(s=>s.enabled);
+const reviewed = item => reviews.get(item.id) || D.statuses[0];
+const distinct = items => [...new Set(items)];
+const grid = $("#grid"), search = $("#search"), filter = $("#filter"), view = $("#view");
+let section = "cues", group = "", page = 1;
+function cardsList() {
+  const ids = new Set(D.misses.map(x=>x.id));
+  return [...D.misses,...[...labels.values()].filter(x=>!ids.has(x.id))];
+}
+function records(key) {
+  if (key === "cues") return cues;
+  if (key === "digits") return D.digits;
+  if (key === "rules") return D.rules;
+  if (key === "misses") return cardsList();
+  return S[key];
+}
+function addNav(text, keys) {
+  $("nav").append(node("div","nav-label",text));
+  for (const key of keys) {
+    const tab = button(sections[key][0],"",()=>navigate(key));
+    tab.dataset.section = key;
+    tab.prepend(icon(key));
+    tab.append(node("small","",records(key).length));
+    $("nav").append(tab);
+  }
+}
+addNav("识别与标注",["cues","digits","misses"]);
+addNav("参考目录",assetKeys);
+addNav("扫描说明",["rules"]);
+function updateStats() {
+  const data = records(section), el = $("#stats");
+  $('[data-section="misses"] small').textContent = cardsList().length;
+  el.replaceChildren();
+  const number = n => node("strong","",n);
+  if (section === "cues") {
+    const live = data.filter(x=>x.live);
+    el.append("已接入",number(live.length)," · 其中启用",number(live.filter(enabled).length),
+      " · 仅参考",number(data.length-live.length));
+  } else if (section === "digits") {
+    el.append("已接入扫描 · 共",number(data.reduce((n,d)=>n+d.samples.length,0)),"个字形");
+  } else if (section === "misses") {
+    el.append("待标注",number(data.length-labels.size)," · 已标注",number(labels.size));
+  } else if (assetKeys.includes(section)) {
+    if (section === "people") el.append(number(distinct(data.map(x=>x.uid)).length),"名干员 · ",number(data.length),"套外观 · ");
+    el.append("已核对",number(data.filter(x=>reviewed(x)==="已核对").length),"/ " + data.length);
+  } else el.append("共",number(data.length),"条规则");
+}
+function groupOf(x) { return x.group || x.role; }
+function visible(x) {
+  if (group && groupOf(x) !== group) return false;
+  const mode = filter.selectedIndex>0 ? filter.value : "";
+  let fields;
+  if (section === "cues") {
+    if (mode && !({
+      "已接入扫描":x.live, "仅作参考":!x.live, "核心控件":x.tier==="核心", "已启用":enabled(x),
+      "已停用":x.geometry && !enabled(x), "未采集":!x.geometry, "含补样":x.samples.some(s=>s.extra)
+    })[mode]) return false;
+    fields = [x.id,x.label,x.group,x.control,x.tier,x.scope];
+  } else if (assetKeys.includes(section)) {
+    if (mode==="缺少背面小人" ? x.images.back : mode && reviewed(x)!==mode) return false;
+    fields = [x.id,x.name,x.skin,x.role,x.group,x.skin==="default" ? "默认" : ""];
+  } else if (section === "misses") {
+    if (mode==="已标注" && !labels.has(x.id) || mode==="待标注" && labels.has(x.id) ||
+        mode==="待确认" && !drafts.has(x.id)) return false;
+    fields = [x.id,labels.get(x.id)?.name,x.game && "第"+x.game+"局",x.round && "第"+x.round+"回合"];
+  } else if (section === "rules") {
+    fields = [x[0],x[1],...x[2],...x[2].map(id=>byId(id)?.label)];
+  } else fields = [x.value];
+  const query = search.value.trim().toLowerCase();
+  if (section==="cues" && query.startsWith("#")) return x.id===query.slice(1);
+  return !query || fields.join(" ").toLowerCase().includes(query);
+}
+function navigate(key,query="") {
+  section = key;
+  document.title = sections[key][0] + " · 复奏模板管理";
+  for (const tab of document.querySelectorAll("[data-section]")) {
+    if (tab.dataset.section === key) tab.setAttribute("aria-current","page");
+    else tab.removeAttribute("aria-current");
+  }
+  $("h1").textContent = sections[key][0];
+  $("#intro").textContent = sections[key][1];
+  if (assetKeys.includes(key)) $("#intro").prepend(tag("仅作参考"),"  ");
+  if (key === "misses" && !dictionary.size) {
+    $("#intro").append(" 本页缺少卡名词典，生成目录时添加 --studio 即可标注。");
+  }
+  const options = key === "cues" ? ["已接入扫描","仅作参考","核心控件","已启用","已停用","未采集","含补样"]
+    : key === "misses" ? ["待标注","已标注","待确认"] : key === "people" ? [...D.statuses,"缺少背面小人"]
+    : assetKeys.includes(key) ? D.statuses : [];
+  setOptions(filter,["全部状态",...options]);
+  filter.hidden = !options.length;
+  view.hidden = key !== "people";
+  search.placeholder = key === "misses" ? "搜索卡名、编号或局次" : key === "digits" ? "搜索数字" :
+    key === "rules" ? "搜索动作、控件或规则" : "搜索名称或 ID";
+  const groups = distinct(records(key).map(groupOf).filter(Boolean));
+  $("#tabs").replaceChildren();
+  if (groups.length) {
+    for (const item of ["",...groups]) {
+      const btn = button(item || "全部","",()=>{ group=item; page=1; render(); });
+      btn.dataset.group = item;
+      $("#tabs").append(btn);
+    }
+  }
+  resetFilters(query);
+  window.scrollTo(0,0);
+}
+function resetFilters(query="") {
+  search.value = query;
+  filter.selectedIndex = view.selectedIndex = 0;
+  group = "";
+  page = 1;
+  render();
+}
+function changePage(n) {
+  page = n;
+  render();
+  window.scrollTo(0,0);
+}
+function render() {
+  updateStats();
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",String(group===b.dataset.group)));
+  const all = records(section), filtered = all.filter(visible);
+  const limit = section==="people" ? 24 : section==="icons" ? 48 : section==="misses" ? 36 : Infinity;
+  const pages = Math.max(1,Math.ceil(filtered.length/limit));
+  page = Math.min(page,pages);
+  const rows = pages>1 ? filtered.slice((page-1)*limit,page*limit) : filtered;
+  const text = filtered.length === all.length ? "共 " + all.length + " 项" : "显示 " + filtered.length + " / " + all.length + " 项";
+  $("#result").textContent = pages>1 ? text + " · 第 " + page + " / " + pages + " 页" : text;
+  grid.className = section;
+  const card = {cues:cueCard,digits:digitCard,misses:unknownCard,rules:ruleCard}[section] || assetCard;
+  grid.replaceChildren(...rows.map(card));
+  if (!rows.length) {
+    const blank = node("div","empty");
+    if (all.length) blank.append(title("没有匹配项"),node("p","","试试其他关键词或清除筛选条件。"),
+      button("显示全部","",()=>resetFilters()));
+    else blank.append(title(section==="misses" ? "没有待标注的重复卡面" : "未加载参考资源"),
+      node("p","",section==="misses" ? "生成目录时使用 --batch 指定含有卡面缓存的扫描批次。" :
+        "生成目录时使用 --studio 指定本地工作台。"));
+    grid.append(blank);
+  }
+  $("#pager").replaceChildren();
+  if (pages>1) {
+    const prev = button("上一页","",()=>changePage(page-1));
+    const next = button("下一页","",()=>changePage(page+1));
+    prev.disabled = page===1;
+    next.disabled = page===pages;
+    $("#pager").append(prev,page+" / "+pages,next);
+  }
+}
+function changed() {
+  dirty = true;
+  saveState();
+  updateStats();
+}
+function rerenderItem(el, item, make) {
+  changed();
+  if (!visible(item)) render();
+  else el.replaceWith(make(item));
+}
+function disclosure(summary,lines) {
+  const box = node("details");
+  box.append(node("summary","",summary),...lines.map(line=>node("p","",line)));
+  return box;
+}
+function cueCard(cue) {
+  const el = node("article","cue");
+  el.dataset.cue = cue.id;
+  const status = !cue.geometry ? tag("未采集","warn") : !enabled(cue) ? tag(cue.live ? "已停用" : "仅参考 · 已停用","warn") :
+    cue.live ? tag("已接入","live") : tag("仅参考");
+  el.append(row("between",node("span","meta",cue.group+"  /  "+cue.control),status),title(cue.label));
+  if (!cue.geometry) {
+    el.append(node("div","picture placeholder","当前模板库没有采样位置"),node("code","",cue.id));
+    return el;
+  }
+  const size = dimensions(cue).join(" × ");
+  const refresh = () => rerenderItem(el,cue,cueCard);
+  let extras = 0;
+  for (const [index,sample] of cue.samples.entries()) {
+    const area = node("div","sample" + (sample.enabled ? "" : " off"));
+    const name = sample.extra ? "补样 " + (++extras) : "原图" + (sample.clock ? " · " + sample.clock : "");
+    const toggle = node("input","sample-switch");
+    toggle.type = "checkbox";
+    toggle.checked = sample.enabled;
+    toggle.setAttribute("aria-label","启用"+cue.label+"样本"+(index+1));
+    const line = node("label","switch");
+    const state = node("span","",sample.enabled ? "启用" : "停用");
+    line.append(toggle,state);
+    toggle.onchange = () => {
+      sample.enabled = toggle.checked;
+      refresh();
+      if (cue.live && !enabled(cue)) notice(cue.label+" 已无启用样本，下一次加载该配置时将跳过此控件。");
+    };
+    const meta = row("between sample-line",node("span","grow",name));
+    if (sample.extra) meta.append(button("移除","flat",()=>{
+      if (!confirm("移除此补充样本吗？")) return;
+      cue.samples.splice(index,1);
+      refresh();
+    }));
+    meta.append(line);
+    area.append(photo(sample.png,cue.label+" · "+name,"png"),meta);
+    el.append(area);
+  }
+  const input = node("input","threshold");
+  input.type = "number";
+  input.min = "0.5"; input.max = "1"; input.step = "any";
+  input.required = true;
+  input.value = String(cue.threshold);
+  input.setAttribute("aria-label",cue.label+"匹配阈值");
+  input.title = "0.5 至 1，数值越大，匹配越严格";
+  input.oninput = () => {
+    if (!validThreshold(input.valueAsNumber)) return;
+    cue.threshold = input.valueAsNumber;
+    changed();
+  };
+  const nudge = direction => {
+    cue.threshold = Math.min(1,Math.max(.5,Number((cue.threshold+direction*.01).toFixed(12))));
+    input.value = String(cue.threshold);
+    changed();
+  };
+  input.onkeydown = event => {
+    if (!["ArrowUp","ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    nudge(event.key==="ArrowUp" ? 1 : -1);
+  };
+  input.onblur = () => {
+    if (!validThreshold(input.valueAsNumber)) {
+      input.value = String(cue.threshold);
+      notice("阈值必须在 0.5 到 1 之间，已恢复上次有效值。",true);
+    }
+  };
+  const file = node("input","add-sample");
+  file.type = "file";
+  file.accept = "image/png,.png";
+  file.hidden = true;
+  file.setAttribute("aria-label","为"+cue.label+"添加 PNG");
+  const add = button("补样","add-button",()=>file.click());
+  add.title = "添加 " + size + " 像素 PNG，最多 8 张";
+  add.prepend(icon("plus"));
+  add.disabled = extras >= 8;
+  file.onchange = () => {
+    const f = file.files[0];
+    file.value = "";
+    if (!f) return;
+    run(async()=>{
+      requireValid(f.size<=1048576,"PNG 不得超过 1 MiB。");
+      const sample = await extraSample(cue,new Uint8Array(await f.arrayBuffer()),true);
+      cue.samples.push(sample);
+      refresh();
+      notice(cue.label+" 已添加 1 张补样。");
+    });
+  };
+  const down = button("−","",()=>nudge(-1)), up = button("+","",()=>nudge(1));
+  down.setAttribute("aria-label",cue.label+"阈值降低 0.01");
+  up.setAttribute("aria-label",cue.label+"阈值提高 0.01");
+  const label = row("","阈值",row("stepper",down,input,up));
+  const details = disclosure(size+" px  ·  "+cue.scope,[
+    cue.id+"  ·  "+cue.tier+"  ·  "+(cue.live ? "已接入扫描" : "仅作参考"),
+    "采样框   "+cue.geometry[0].join(", "),"搜索框   "+cue.geometry[1].join(", "),
+    "补样 "+extras+" / 8，限同尺寸 PNG，最大 1 MiB。"
+  ]);
+  details.append(button("恢复默认阈值 "+cue.default_threshold,"flat",()=>{
+    cue.threshold = cue.default_threshold;
+    input.value = String(cue.threshold);
+    changed();
+  }));
+  el.append(row("between tune",label,add,file),details);
+  return el;
+}
+
+
+function digitCard(digit) {
+  const el = node("article");
+  el.append(row("between",title("数字 "+digit.value),tag(digit.value===1 ? "另做几何检查" : "共用字形","live")));
+  const media = node("div","media");
+  digit.samples.forEach((png,i)=>media.append(photo(png,"数字 "+digit.value+" · 字形 "+(i+1))));
+  el.append(media);
+  return el;
+}
+const imageNames = {...D.views,shop:"整备期",battle:"战斗期",normal:"普通",level_five:"五级",level_six:"六级",icon:"图标"};
+function assetCard(item) {
+  const el = node("article");
+  el.dataset.resource = item.id;
+  const status = node("select","review");
+  status.setAttribute("aria-label",item.name+"核对状态");
+  setOptions(status,D.statuses);
+  status.value = reviewed(item);
+  status.classList.toggle("checked",status.value==="已核对");
+  status.classList.toggle("warn",status.value==="需补样");
+  status.onchange = () => {
+    reviews.set(item.id,status.value);
+    rerenderItem(el,item,assetCard);
+  };
+  if (section === "icons") {
+    el.append(node("span","meta",item.group),photo(item.images.icon,item.name),title(item.name),status);
+  } else {
+    const head = row("grow wrap",title(item.name));
+    if (item.role) head.append(tag(item.role));
+    el.append(row("between",head,status));
+    if (section === "people") {
+      const skin = item.skin==="default" ? "默认外观" : item.skin.replace(item.uid+"_","");
+      const count = Object.hasOwn(S.cards,item.name) ? S.cards[item.name] : 0;
+      el.append(node("p","meta",skin+(count ? "  ·  原商店图库 "+count+" 张" : "")));
+    }
+    const media = node("div","media");
+    let keys;
+    if (section==="people") {
+      keys = [Object.keys(D.views),["avatar","avatarE2"],["portrait","portraitE2"],["front","back"]][view.selectedIndex];
+    } else if (section==="stages") keys = ["shop","battle"];
+    else keys = distinct(["normal","level_five","level_six",...Object.keys(item.images)]).filter(k=>Object.hasOwn(item.images,k));
+    for (const key of keys) {
+      const figure = node("figure");
+      const label = imageNames[key] || key;
+      figure.append(photo(item.images[key],item.name+" · "+label),node("figcaption","",label));
+      media.append(figure);
+    }
+    el.append(media);
+  }
+  const lines = [item.id];
+  if (item.rect) {
+    for (const [key,name] of [["sizeDelta","尺寸"],["pivot","轴心"],["anchoredPosition","锚定位置"]]) {
+      if (item.rect[key]) lines.push(name+"  "+item.rect[key].join(", "));
+    }
+  }
+  el.append(disclosure(item.rect ? "资源编号与布局" : "资源编号",lines));
+  return el;
+}
+function clockTime(seconds) {
+  return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");
+}
+function unknownCard(item) {
+  const el = node("article");
+  el.dataset.card = item.id;
+  const original = labels.get(item.id)?.name || "";
+  const info = node("div","grow");
+  info.append(title(original || "待标注"));
+  if (item.count) {
+    info.append(node("p","small","第 "+item.game+" 局 · 第 "+item.round+" 回合"),
+      node("p","small",clockTime(item.t)+" · 槽位 "+(item.slot+1)+" · "+item.count+" 次"));
+  } else info.append(node("p","small","来自已有配置"));
+  info.append(node("code","",item.id.slice(0,12)));
+  const img = photo(item.png,original || "待标注卡面 "+item.id,"png");
+  img.classList.add("face");
+  el.append(row("card-info",img,info));
+  const input = node("input","card-name");
+  input.setAttribute("list","dictionary");
+  input.setAttribute("aria-label","卡面 "+item.id+" 的名称");
+  input.placeholder = dictionary.size ? "选择或输入词典卡名" : "缺少词典";
+  input.autocomplete = "off";
+  input.value = drafts.get(item.id) ?? original;
+  input.disabled = !dictionary.size;
+  const apply = button("确认","apply-label primary",()=>{
+    const name = input.value.trim();
+    if (!dictionary.has(name)) {
+      input.setCustomValidity("请从本地词典选择完整卡名。");
+      input.reportValidity();
+      return;
+    }
+    run(async()=>{
+      requireValid(labels.has(item.id) || labels.size < 4096,"已有 4096 条卡面标注。");
+      const entry = await checkedLabel({id:item.id,png:item.png,name});
+      labels.set(item.id,entry);
+      drafts.delete(item.id);
+      rerenderItem(el,item,unknownCard);
+      notice("已标注为「"+name+"」。");
+    });
+  });
+  const undo = button("撤回","undo-label",()=>{
+    if (drafts.delete(item.id)) {
+      saveState();
+      render();
+      return;
+    }
+    labels.delete(item.id);
+    changed();
+    render();
+    notice("已撤回这张卡面的标注。");
+  });
+  function sync() {
+    apply.disabled = !dictionary.size || !input.value.trim() || input.value.trim()===original;
+    undo.hidden = !original && !drafts.has(item.id);
+    undo.title = drafts.has(item.id) ? "撤回当前草稿" : "撤回已确认的卡名";
+  }
+  input.oninput = () => {
+    input.setCustomValidity("");
+    if (input.value.trim()===original) drafts.delete(item.id);
+    else drafts.set(item.id,input.value);
+    sync();
+    saveState();
+  };
+  input.onkeydown = e => {
+    if (e.key==="Enter" && !e.isComposing) { e.preventDefault(); apply.click(); }
+  };
+  sync();
+  el.append(row("labels",input,apply,undo));
+  return el;
+}
+function ruleCard([name,detail,keys]) {
+  const el = node("article");
+  const list = node("div","row wrap");
+  for (const id of keys) {
+    const cue = byId(id);
+    if (!cue) continue;
+    const link = button(cue.label,"",()=>navigate("cues","#"+id));
+    link.title = id;
+    if (!enabled(cue)) link.append(tag(cue.geometry ? "已停用" : "未采集","warn"));
+    else if (!cue.live) link.append(tag("仅参考"));
+    list.append(link);
+  }
+  el.append(title(name),node("p","",detail),list);
+  return el;
+}
+for (const [selector,key] of [["#import","upload"],["#export","download"],["#local","lock"],[".search","search"],["#reset","reset"]]) {
+  $(selector).prepend(icon(key));
+}
+$("#source").textContent = [S.version,D.bank.slice(0,12)].filter(Boolean).join(" · ");
+setOptions($("#dictionary"),S.vocabulary);
+setOptions(view,["全部视图","只看头像","只看立绘","正背面小人"]);
+search.oninput = filter.onchange = view.onchange = () => { page=1; render(); };
+$("#reset").onclick = () => resetFilters();
+saveState();
+navigate("cues");
+</script>
+</body>
+</html>

@@ -7,12 +7,17 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from vodpipe import __version__
 from vodpipe.io import field_id, records
 from vodpipe.rules import assemble
 from vodpipe.export import export
 
 
 class SyntheticWorkflow(unittest.TestCase):
+    def test_cli_version(self):
+        version = subprocess.check_output([sys.executable, "-m", "vodpipe", "--version"], text=True)
+        self.assertEqual(version.strip(), f"vodpipe {__version__}")
+
     def test_video_to_reviewed_labels(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "sample run"

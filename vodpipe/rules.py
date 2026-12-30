@@ -1,5 +1,6 @@
 """Pure temporal rules. Input is one preparation window, never a training label."""
 from collections import Counter
+from itertools import groupby
 from .io import field_id
 
 
@@ -16,6 +17,8 @@ def names(r):
 
 
 def ice(r):
+    if isinstance(r.get("button_frozen"), bool):
+        return r["button_frozen"]
     offers=[c for c in r["cards"] if c["status"]=="offer"]
     if not offers:
         return None
@@ -46,14 +49,24 @@ def stable(rows, metric):
     return spans
 
 
-def visible_rows(rows):
-    return [r for r in rows if r["anchor"]>=.84 and not any(c["status"]=="cover" for c in r["cards"])
-            and any(c.get("name") for c in r["cards"])]
+def visible_rows(rows, *, include_full=False):
+    allowed = ("shop","full") if include_full else ("shop",)
+    return [r for r in rows if r.get("view","shop") in allowed and r["anchor"]>=.84
+            and not any(c["status"]=="cover" for c in r["cards"])
+            and (r.get("empty_strip") or any(c.get("name") or c.get("face") for c in r["cards"]))]
 
 
 def reliable(r):
-    x=names(r)
+    # Anonymous appearances can prove a change, but must never leak out as names.
+    x=tuple(("face",c["face"]) if v is None and c.get("face") else v
+            for c,v in zip(r["cards"],names(r)))
     return x if x.count(None)<=1 else None
+
+
+def replaced_offer(a,b):
+    # A known name appearing after a failed lookup is not itself evidence of a refresh.
+    return b not in (None,"#") and a not in (b,None) and (
+        a=="#" or isinstance(a,tuple)==isinstance(b,tuple))
 
 
 def collapse(rows):
@@ -85,11 +98,55 @@ def side(seq,before):
     return {k:vote(r.get(k) for r in s) for k in ("gold","level","free")}
 
 
+def refresh_trigger(prev, post, replaced, sold):
+    """Use independent payment and offer signals. A sale by itself never qualifies."""
+    if not replaced:
+        return None
+    left, right = prev[-1], post[0]
+    if len(left["cards"]) != len(right["cards"]):
+        return None
+    old, new = side(prev, True), side(post, False)
+    if old["level"] is not None and new["level"] is not None and old["level"] != new["level"]:
+        return None
+
+    def change(field):
+        a, b = old[field], new[field]
+        if a is None or b is None:
+            return None
+        # A single bad digit or animation frame must not trigger a payment.
+        for chunk, value in ((prev[-4:], a), (post[:4], b)):
+            if sum(r.get(field) == value for r in chunk) < 2:
+                return None
+        return b - a
+
+    gold, free = change("gold"), change("free")
+    signals = [name for name,delta in (("paid",gold), ("free",free)) if delta == -1]
+    interrupted = right["t"] - left["t"] > 2
+    conflict = gold is not None and free is not None and gold < 0 and free < 0
+    supported = len(signals) == 1 and not sold and not interrupted and not conflict
+    # Multi-card replacements remain available for review when the HUD is obscured.
+    if len(replaced) < 2 and not supported:
+        return None
+    evidence = dict(changed_slots=replaced, gold_delta=gold, free_delta=free,
+                    signals=signals, matched=supported)
+    if conflict:
+        evidence["payment_conflict"] = True
+    return (signals[0] if supported else "unknown"), evidence
+
+
 def detect(rows,window):
     if any(a["t"]>=b["t"] for a,b in zip(rows,rows[1:])):
         raise ValueError("Expected distinct increasing presentation times")
+    # A change of viewport or a known perspective switch invalidates all previous slots.
+    def context(r):
+        return (r.get("viewport"),r.get("perspective","self"),r.get("segment"))
+    return [event for key,group in groupby(rows,key=context) if key[1]=="self"
+            for event in _interval(list(group),window)]
+
+
+def _interval(rows, window):
     changes=[]
-    def add(kind,prev,post,flags=(),**kw):
+    def add(kind,prev,post,flags=(),trigger=None,**kw):
         left,right=prev[-1],post[0]
         start,end=left["t"],right["t"]
         a,b=side(prev,True),side(post,False)
@@ -103,6 +160,8 @@ def detect(rows,window):
                    before=a,after=b,shop=list(names(left)),next_shop=list(names(right)),
                    proof={"before_frames":len(prev),"after_frames":len(post),
                           "confirm_frames":len(evidence)},**kw)
+        if trigger is not None:
+            facts["proof"]["trigger"]=trigger
         warnings=list(flags)
         if end-start>2.0:
             warnings.append("interrupted_view")
@@ -115,7 +174,7 @@ def detect(rows,window):
         facts.update(flags=warnings,status="candidate",id=field_id(facts)[:20])
         changes.append(facts)
 
-    clean=visible_rows(rows)
+    clean=visible_rows(rows,include_full=True)
     grouped=collapse(clean)
     for (first,prev),(second,post) in zip(grouped,grouped[1:]):
         if len(first)!=len(second):
@@ -123,22 +182,33 @@ def detect(rows,window):
         if first==second:
             continue
         sold=[i for i,(a,b) in enumerate(zip(first,second)) if b=="#" and a!="#"]
-        replaced=[i for i,(a,b) in enumerate(zip(first,second))
-                  if b not in (None,"#") and a not in (b,None)]
+        replaced=[i for i,(a,b) in enumerate(zip(first,second)) if replaced_offer(a,b)]
         if replaced:
-            old,new=side(prev,True),side(post,False)
-            free=(old["free"] is not None and new["free"] is not None and old["free"]-new["free"]==1)
-            paid=(old["gold"] is not None and new["gold"] is not None and old["gold"]-new["gold"]==1)
-            if len(replaced)>=2 or not sold and (free or paid) and first[replaced[0]]=="#":
-                pay="unknown" if free==paid else "free" if free else "paid"
-                add("refresh",prev,post,["multi_change"] if sold else (),payment=pay)
+            decision=refresh_trigger(prev,post,replaced,sold)
+            if decision:
+                pay,trigger=decision
+                flags=["multi_change"] if sold else []
+                if trigger.get("payment_conflict"):
+                    flags.append("payment_conflict")
+                add("refresh",prev,post,flags,trigger=trigger,payment=pay)
             elif sold:
                 add("uncertain",prev,post,["conflicting_changes"])
             continue
         for slot in sold:
             card=prev[-1]["cards"][slot]
-            add("buy",prev,post,["order_unknown"] if len(sold)>1 else (),
-                slot=slot,name=first[slot],kind_of_card=card.get("kind"),reader=card.get("via"))
+            flags=["order_unknown"] if len(sold)>1 else []
+            if prev[-1].get("view")=="full":
+                # Keep the exact warning. A roster limit and an equipment limit
+                # affect different card kinds. Mixed or unreadable cases need review.
+                limit=prev[-1].get("capacity")
+                allowed={"equipment_full":"chess","roster_full":"item",None:"item"}
+                if not card.get("kind") or card.get("kind")!=allowed.get(limit):
+                    add("uncertain",prev,post,flags+["capacity_warning"],slot=slot,capacity=limit)
+                    continue
+                flags.append("capacity_warning")
+            add("buy",prev,post,flags,
+                slot=slot,name=card.get("name"),kind_of_card=card.get("kind"),reader=card.get("via"),
+                **({"capacity":prev[-1]["capacity"]} if prev[-1].get("capacity") else {}))
     usable=[r for _,samples in grouped for r in samples]
     levels=stable(usable,lambda r:r.get("level"))
     highest=levels[0][0] if levels else None
@@ -152,8 +222,11 @@ def detect(rows,window):
         highest=nxt
     frosts=stable(usable,ice)
     for (a,prev),(b,post) in zip(frosts,frosts[1:]):
-        if a!=b and len(prev[-1]["cards"])==len(post[0]["cards"]) and change_count(names(prev[-1]),names(post[0]))==0:
-            add("freeze" if b else "unfreeze",prev,post)
+        if a!=b and reliable(prev[-1])==reliable(post[0]):
+            direct=all(any(r.get("button_frozen") is value for r in part)
+                       for part,value in ((prev[-4:],a),(post[:4],b)))
+            add("freeze" if b else "unfreeze",prev,post,
+                trigger={"button":direct,"from_frozen":a,"to_frozen":b})
     return sorted(changes,key=lambda x:(x["t_s"],x.get("slot",-1)))
 
 

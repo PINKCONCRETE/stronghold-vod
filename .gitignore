@@ -3,9 +3,16 @@
 !/.gitignore
 !/.gitattributes
 !/pyproject.toml
+!/MANIFEST.in
 !/README.md
 !/vodpipe/
 !/vodpipe/*.py
+!/vodpipe/atlas.html
+!/vodpipe/board.html
+!/vodpipe/prep.html
+!/vodpipe/prep-ledger.js
+!/vodpipe/prep-index.html
+!/vodpipe/prep-icons.html
 !/tests/
 !/tests/*.py
 !/examples/

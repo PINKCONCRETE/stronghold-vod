@@ -23,13 +23,13 @@ code{font-family:Consolas,monospace;color:#b1e7dc}b{font-size:16px}#pending{acce
 JS="""const $=s=>document.querySelector(s), el=(t,v)=>{let a=document.createElement(t);if(v!=null)a.textContent=v;return a};
 function download(name,data){let a=el('a');a.download=name;const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
 """
-def page(path,title,body,data,script):
+def page(path,title,body,data,script,css=CSS):
     raw=json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
     save(path,f'<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
          '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; '
          'style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; connect-src \'none\'">'
-         f'<title>{title}</title><style>{CSS}</style></head><body><main>{body}</main>'
+         f'<title>{title}</title><style>{css}</style></head><body><main>{body}</main>'
          f'<script>const D={raw};\n{JS}\n{script}</script></body></html>')
 
 
@@ -140,8 +140,9 @@ def review(jobs,out,roi=None):
          dict(events=events,images=images,audit=audit,hash=digest),r"""
 const names={buy:'购买',refresh:'刷新',upgrade:'升本',freeze:'冻结',unfreeze:'解冻',uncertain:'待判断'};
 const hints={interrupted_view:'中间画面被遮挡',cost_unverified:'花费待核对',unreadable_card:'卡名待核对',
+ capacity_warning:'容量已满，复核卡种和成交证据',
  order_unknown:'同帧多次购买，顺序待查',unknown_payment:'刷新费用待核对',missed_level:'可能连续升本',multi_change:'同帧多处变化',
- conflicting_changes:'卡面同时变化',order_or_slot:'与工作台的顺序或卡槽不同',count_mismatch:'该回合动作次数不同'};
+ payment_conflict:'金币和免费次数同时减少',conflicting_changes:'卡面同时变化',order_or_slot:'与工作台的顺序或卡槽不同',count_mismatch:'该回合动作次数不同'};
 const filter=$('#filter'),scope=$('#round'),box=$('#cards'),attention=D.audit.attention||{};
 let changes={},dirty=false;
 const warn=e=>[...e.flags,attention[e.id]].filter(Boolean),code=e=>e.game+'/'+e.round;
@@ -163,6 +164,17 @@ function show(){stats();box.replaceChildren();
    let f=el('figure'),im=el('img'),t=e[k+'_s'],q=e[k];im.loading='lazy';im.src=D.images[e.source+'-'+Math.round(t*1000)];
    let tag=el('figcaption',(k==='before'?'操作前':'操作后')+'　'+t.toFixed(2)+' s　'+(q.gold??'—')+' 金　'+(q.level??'—')+' 本');
    f.append(im,tag);s.append(f);
+  }
+  const proof=e.proof?.trigger;
+  if(e.capacity){
+    const limit={roster_full:'干员已满',equipment_full:'装备已满',reserve_full:'整备区已达上限'};
+    a.append(el('p','提示栏　'+(limit[e.capacity]||'容量类型未辨明')+'。请结合卡种和入手证据核对。'));
+  }
+  if(proof?.changed_slots){
+    const delta=v=>v==null?'待核对':v>0?'+'+v:String(v);
+    a.append(el('p','商品更新第 '+proof.changed_slots.map(i=>i+1).join('、')+' 格　金币 '+delta(proof.gold_delta)+'　免费次数 '+delta(proof.free_delta)+'　'+(proof.matched?'支付与换卡吻合':'需要复核')));
+  }else if(proof?.button!==undefined){
+    a.append(el('p',proof.button?'冻结按钮前后切换':'按卡底雪花判断'));
   }
   let controls=el('section');a.append(controls);
   let type=el('select'),slot=el('select'),name=el('input'),pay=el('select'),ok=el('button','确认'),skip=el('button','排除'),undo=el('button','还原'),badge=el('strong');

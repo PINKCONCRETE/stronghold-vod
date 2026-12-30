@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物品图标 · 复奏轨迹复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#152c34;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,header,nav{margin:auto;width:min(1280px,95%)}header{padding:28px 0 16px}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.04em;margin:4px 0}
+h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:17px}p{color:#4b6067;max-width:72em}a{color:#006865;text-underline-offset:4px}
+small{color:#546672;font-size:13px}b{font-variant-numeric:tabular-nums}.kicker{font-size:13px;color:#006b62;letter-spacing:.1em;font-weight:650}
+.flex{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}.bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+#metrics{margin-top:12px}#metrics b{font-size:20px;margin-right:4px}#metrics span{padding-right:12px;border-right:1px solid #b9cccd}
+nav{padding:12px 0;background:#f3f6f5;position:sticky;top:0;z-index:2;border-top:1px solid #bbcfcf}
+button,select,input{font:inherit;min-height:38px;max-width:100%;background:white;color:inherit;border:1px solid #b7c9c8;border-radius:7px;padding:6px 11px}
+button,select,label,input[type=checkbox]{cursor:pointer}button[aria-pressed=true],#export{background:#085e59;color:white;border-color:#085e59}
+button:disabled{opacity:.5;cursor:default}button:hover:enabled,input:hover,select:hover{border-color:#006865}
+button:focus-visible,a:focus-visible{outline:3px solid #ffac42;outline-offset:2px}
+#q{width:15rem}#filters{margin-top:10px}#count{font-size:14px;color:#455e64}
+#notes{background:#e1eeec;padding:12px 16px;border-radius:8px;margin:6px 0 14px;color:#294d51}
+article{background:white;border:1px solid #d3dfde;border-radius:10px;padding:18px 20px}
+.hits{display:grid;gap:15px;padding-bottom:30px}.samples{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(238px,100%),1fr));padding-bottom:30px}
+.match{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;align-items:stretch;margin-top:16px}
+.unit{padding:13px 16px;background:#f6f8f7;border-radius:9px;min-width:0}.unit:first-child{background:#e9f3ee}
+.pair{display:block;width:clamp(148px,100%,234px);max-width:100%;height:auto;margin:10px auto;border-radius:5px}
+.pill{padding:3px 9px;background:#e4f1ed;color:#156154;display:inline-block;font-size:13px;border-radius:6px}
+.alt{background:#fff1d8;color:#764700}.bad{background:#ffebe5;color:#913a1f}
+.refs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.refs img{margin:0 0 6px;width:100%}.refs section{min-width:0}.refs small{display:block}
+input[type=checkbox]{width:17px;height:17px;min-height:0;vertical-align:middle;margin:0 6px 3px 0;accent-color:#945326}
+label{white-space:nowrap;font-size:14px}.sample{padding:14px}.removed{border-color:#ad5730;background:#fff8f4}
+#empty{padding:60px;text-align:center;color:#546672}
+@media(max-width:840px){nav{position:static}.match{grid-template-columns:1fr 1fr;gap:10px}.unit:first-child{grid-column:1/-1}.flex{gap:7px}.unit{padding:10px}article{padding:12px}}
+@media(max-width:540px){.match{grid-template-columns:1fr}.unit:first-child{grid-column:auto}button,select,input{font-size:14px}header{padding:15px 0}#metrics span{padding-right:7px}}
+</style>
+<header>
+<div class="kicker">复奏　/　整备操作　/　物品栏</div>
+<h1>物品图标复核</h1>
+<p>先看拖起前的两帧，再对照其他录播的样本。图标只补物品名。穿戴、消耗和移位仍需检查落点和装备条。</p>
+<div class="flex" id="metrics"></div>
+</header>
+<nav>
+<div class="bar">
+<div class="flex"><button id="hits">图标补名</button><button id="samples">模板库</button><span id="count" role="status"></span></div>
+<div class="flex"><button id="clear">撤销本次排除</button><button id="export">导出排除清单</button></div>
+</div>
+<div class="flex" id="filters">
+<input id="q" type="search" placeholder="物品或目标干员" aria-label="搜索名字">
+<select id="game" aria-label="局号"><option value="">全部局</option></select>
+<select id="tier" aria-label="物品阶数"><option value="">全部阶数</option></select>
+<select id="status" aria-label="核对结果"></select>
+<button id="reset">清空筛选</button>
+</div>
+</nav>
+<main><p id="notes"></p><div id="list"></div><div id="empty" hidden>当前筛选下没有记录</div></main>
+<script id="data" type="application/json">__ICON_DATA__</script>
+<script>
+'use strict';
+const $=k=>document.getElementById(k);
+const data=JSON.parse($('data').textContent), {samples,hits,totals}=data, excluded=new Set();
+let mode='';
+const el=(type,txt,cls)=>{const n=document.createElement(type); if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+const frame=(s)=>{const im=el('img',undefined,'pair');im.src='data:image/jpeg;base64,'+s.photo;im.alt=s.name+'，两帧物品图标';im.width=156;im.height=110;im.loading='lazy';return im};
+function origin(s){
+ const n=el(s.url?'a':'span','第 '+s.game+' 局 · R'+s.n+(s.url?' ↗':''));
+ if(s.url){n.href=s.url;n.target='_blank';n.rel='noopener'}return n;
+}
+const stamp=s=>s.times.map(t=>Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0')).join('  /  ');
+const samplesBy=['agree','abstain','different','missing','disabled'];
+const label={agree:'与原名一致',abstain:'留空',different:'与原名不同',missing:'缺少异源同名',disabled:'本次排除',gain:'穿戴',order:'物品移位',steady:'仍在原位',consume:'使用',projection:'投影',cross:'物品交换'};
+const flag=(txt,cls='')=>el('span',txt,'pill '+cls);
+function metrics(){
+ const a=[['跨录播补名',hits.length],['模板种类',new Set(samples.map(s=>s.name)).size],['双帧样本',samples.length],['录播来源',data.recordings],['一致',totals.agree||0],['不同',totals.different||0],['留空',totals.abstain||0]];
+ for(const [k,v] of a){const x=el('span');x.append(el('b',v),k);$('metrics').append(x)}
+}
+function control(s,box){
+ const c=el('input');c.type='checkbox';c.checked=excluded.has(s.id);c.dataset.key=s.id;
+ const line=el('label');line.append(c,'排除此样本');
+ box.classList.toggle('removed',c.checked);
+ c.onchange=()=>{
+  if(c.checked)excluded.add(s.id);else excluded.delete(s.id);
+  document.querySelectorAll('input[data-key="'+s.id+'"]').forEach(it=>{it.checked=c.checked;it.closest('[data-sample]').classList.toggle('removed',c.checked)});
+  updateExport();if($('status').value==='disabled')draw()
+ };
+ box.dataset.sample=s.id;return line
+}
+function sample(s){
+ const box=el('article',undefined,'sample'),head=el('div',undefined,'bar'),tail=el('div',undefined,'bar');
+ head.append(el('h3',s.name),flag(s.tier+' 阶'));
+ tail.append(origin(s),control(s,box));
+ box.append(head,frame(s),el('small',stamp(s)),el('br'),flag(label[s.status],s.status==='agree'?'':s.status==='different'?'bad':'alt'));
+ if(s.missing)box.append(el('small','  '+label.missing));
+ if(s.status==='different')box.append(el('p','匹配为 '+s.match));box.append(tail);return box
+}
+function suggestion(s){
+ const box=el('article'),head=el('div',undefined,'bar'),body=el('div',undefined,'match');
+ const action=(s.applied?'候选 · ':'观察 · ')+(label[s.kind]||s.kind);
+ const dest=s.target?' → '+s.target:((s.dest||'').startsWith('t')?' → 物品格 '+(Number(s.dest.slice(1))+1):'');
+ head.append(el('h2',s.name+dest),origin(s));box.append(head);
+ const a=el('div',undefined,'unit');a.append(el('h3','拖起前 · 第 '+(s.origin+1)+' 格 · '+s.tier+' 阶'),frame(s),el('small',stamp(s)),el('br'),flag(action,s.applied?'':'alt'));body.append(a);
+ for(const [j,v] of s.votes.entries()){
+  const unit=el('div',undefined,'unit'),refs=el('div',undefined,'refs');
+  unit.append(el('h3','第 '+(j+1)+' 帧 · 相似度 '+v.score.toFixed(3)),el('small','比次选「'+v.rival+'」高 '+v.gap.toFixed(3)));
+  for(const r of v.refs){
+   const t=samples[r.i],side=el('section');
+   side.append(frame(t),origin(t),el('small','相似度 '+r.score.toFixed(3)),control(t,side));refs.append(side)
+  }
+  unit.append(refs);body.append(unit)
+ }
+ box.append(body);return box
+}
+function updateExport(){
+ $('export').textContent='导出排除清单 · '+(excluded.size+data.disabled.length);
+ $('export').disabled=excluded.size+data.disabled.length===0;$('clear').disabled=!excluded.size;
+}
+function draw(){
+ let n=0;
+ const txt=$('q').value.trim().toLowerCase(),kind=$('status').value;
+ const result=document.createDocumentFragment();
+ for(const s of data[mode]){
+  if($('game').value&&String(s.game)!==$('game').value||$('tier').value&&String(s.tier)!==$('tier').value)continue;
+  if(txt&&!(s.name+' '+(s.target||'')).toLowerCase().includes(txt))continue;
+  if(kind&&!(kind==='disabled'?excluded.has(s.id):kind==='missing'?s.missing:kind===(s.status||s.kind)))continue;
+  result.append(mode==='hits'?suggestion(s):sample(s));n++;
+ }
+ $('list').replaceChildren(result);$('list').className=mode;$('empty').hidden=n!==0;
+ $('count').textContent=n+' / '+data[mode].length+' 条';updateExport()
+}
+function reset(){for(const id of ['game','q','tier','status'])$(id).value='';draw()}
+function tab(){
+ mode=location.hash==='#samples'||(!hits.length&&location.hash!=='#hits')?'samples':'hits';
+ for(const k of ['samples','hits'])$(k).setAttribute('aria-pressed',mode===k);
+ $('status').replaceChildren(new Option('全部结果',''));
+ const choices=mode==='samples'?samplesBy:[...new Set(hits.map(s=>s.kind))];
+ for(const k of choices)$('status').add(new Option(label[k]||k,k));
+ $('notes').textContent=(mode==='samples'?'遮住原名，排除同一局和同一来源的全部样本后再匹配。原名来自多帧面板，仍可能读错。缺少异源同名的 '+(totals.missing||0)+' 条也在统计内。':'每帧各列出两个不同的参考事件，可来自同一段其他录播。相似度不是概率。点局号回看原片。')+' 勾选只影响待导出的清单，刷新前请保存。'+(data.disabled.length?' 另有 '+data.disabled.length+' 条已在建库时排除。':'');
+ reset();scrollTo(0,0)
+}
+for(const [k,fn] of [['game',g=>'第 '+g+' 局'],['tier',t=>t+' 阶']]){
+ for(const v of [...new Set([...samples,...hits].map(x=>x[k]))].sort((a,b)=>a-b))$(k).add(new Option(fn(v),String(v)))
+}
+for(const k of ['game','tier','q','status'])$(k).oninput=draw;
+for(const k of ['samples','hits'])$(k).onclick=()=>{location.hash=k};
+$('reset').onclick=reset;
+$('clear').onclick=()=>{excluded.clear();draw()};
+$('export').onclick=()=>{
+ const keep={schema:data.schema,version:data.version,disabled:[...data.disabled,...excluded].sort()};
+ const link=el('a');link.download='item-exclusions.local.json';
+ const url=URL.createObjectURL(new Blob([JSON.stringify(keep,null,2)],{type:'application/json'}));
+ link.href=url; link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+};
+window.onhashchange=tab;metrics();tab()
+</script>
+</html>
