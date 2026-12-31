@@ -81,6 +81,10 @@ def main():
     folder = parser.parse_args().out
     if folder.exists():
         parser.error("Choose a new --out directory to keep previous reviews intact.")
+    build(folder)
+
+
+def build(folder, *, pages=True):
     folder.mkdir(parents=True)
     fixtures(folder)
 
@@ -88,15 +92,18 @@ def main():
         subprocess.run([sys.executable, "-X", "utf8", "-m", "vodpipe", *args,
                         "--jobs", folder / "jobs.jsonl"], check=True)
 
-    run("calibrate", "--game", "1", "--time", "0.5", "--page", folder / "roi.html")
+    if pages:
+        run("calibrate", "--game", "1", "--time", "0.5", "--page", folder / "roi.html")
     run("scan", "--game", "1", "--studio", folder / "studio", "--templates-only",
         "--out", folder)
-    run("review", "--out", folder)
+    if pages:
+        run("review", "--out", folder)
     events = records(folder / "candidates.jsonl")
     if ([e["action"] for e in events] != ["buy", "refresh"] or events[0]["name"] != "B"
             or events[1]["next_shop"] != list("EFGH")):
         raise RuntimeError("Unexpected sample results. Inspect the generated review page.")
-    print("Open review.html to check the sale of B and the refresh. No automatic approvals.")
+    if pages:
+        print("Open review.html to check the sale of B and the refresh. No automatic approvals.")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stronghold-vod-pipeline"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local ROI extraction and review of Stronghold VOD action candidates"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,7 +21,11 @@ vodpipe = "vodpipe.__main__:main"
 Repository = "https://github.com/PINKCONCRETE/stronghold-vod"
 
 [tool.setuptools]
-packages = ["vodpipe"]
+packages = ["vodpipe", "vodpipe.examples"]
+
+[tool.setuptools.package-dir]
+"vodpipe.examples" = "examples"
 
 [tool.setuptools.package-data]
-vodpipe = ["atlas.html", "board.html", "prep.html", "prep-ledger.js", "prep-index.html", "prep-icons.html"]
+vodpipe = ["atlas.html", "board.html", "prep.html", "prep-ledger.js", "prep-index.html", "prep-icons.html",
+           "workbench.html", "workbench.css", "workbench.js"]

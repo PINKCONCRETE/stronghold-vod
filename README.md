@@ -2,21 +2,26 @@
 
 把《卫戍协议》复奏录播整理成可逐条回看的动作时间线。用固定区域、模板和前后帧变化识别商店操作、开场站位与朝向，按干员实例跟踪调位、升本、出售、合成和装备使用。可在离线页面检查每条候选的证据，按局、回合或疑点跳回原片。
 
-`export` 只导出人工确认的商店动作。整备时间线保留未判明的拖动、扣费等疑点，使用前还需人工核对。原片、游戏素材、模板库、模型、候选和数据集均由使用者在本机管理。
+**[本机工作台](docs/WORKBENCH.md)** 可以选片段、校准区域、从录播取样、启动扫描、逐帧复核并导出人工确认的标签。扫描结果、复核决定和模板配置分别保存。工作台只监听本机地址，不提供上传功能。
 
-## 安装命令行工具
+## 安装并打开工作台
 
-需要 Python 3.11 或更新版本。已有自己的录播和本地识别资源时，可直接安装指定版本。
+使用 Python 3.11 或更新版本，在可写目录运行。下面安装 [v0.3.0 发布包](https://github.com/PINKCONCRETE/stronghold-vod/releases/tag/v0.3.0) 并用合成录播启动浏览器。
 
 ```sh
-python -m pip install https://github.com/PINKCONCRETE/stronghold-vod/archive/refs/tags/v0.2.0.zip
-vodpipe --version
-vodpipe --help
+python -m pip install https://github.com/PINKCONCRETE/stronghold-vod/releases/download/v0.3.0/stronghold_vod_pipeline-0.3.0-py3-none-any.whl
+python -m vodpipe workbench --demo --open
 ```
 
-想先试用合成录播，请按下一节从源码目录运行。
+第一条是第二格的 B 被买走，可以确认。第二条缺少刷新费用证据，留作「稍后再看」。点击「导出」查看一条已确认标签。切换到「识别配置」试着拖动商店框，再到「录播与扫描」选择第一回合重新扫描。按 Ctrl+C 关闭本机服务。
 
-## 快速体验
+已有录播和整备时间线时，去掉 `--demo`，提供对应清单和候选文件即可开始复核。新扫描还需要[本地识别资源](docs/WORKBENCH.md#接入自己的录播)。
+
+```sh
+python -m vodpipe workbench --jobs local/jobs.jsonl --timeline local/prep_timeline.all.jsonl --open
+```
+
+## 从源码体验离线校对页
 
 建议先激活虚拟环境。合成示例无需原片、OCR 权重或外部工作台。
 
@@ -41,6 +46,7 @@ python -m vodpipe export --out local/demo --review local/demo/review.local.json 
 
 | 步骤 | 命令 | 作用 |
 | --- | --- | --- |
+| 工作台 | `workbench` | 本机交互式扫描、配置、复核及确认标签导出 |
 | 选片段 | `catalog` 或自备 `--jobs` | 标出每局每回合的整备时间段 |
 | 定位 | `calibrate` | 校准商店、等级、金币和免费刷新区域 |
 | 整理模板 | `templates` | 可选。在离线页面核对控件、补样、管理重复出现的未知卡面 |
@@ -57,7 +63,7 @@ python -m vodpipe export --out local/demo --review local/demo/review.local.json 
 | 重算 | `infer` | 从已有帧缓存重算购买、刷新等候选 |
 | 对照 | `audit` | 可选。只读比对工作台的已有人工动作 |
 | 校对 | `review` | 查看前后帧，修改、确认或排除动作 |
-| 导出 | `export` | 只写出已确认的动作标签 |
+| 商店导出 | `export` | 将离线商店校对页的确认项写为动作标签 |
 
 真实录播需要你自己提供匹配该版本画面的模板和识别适配器。可参考[适配器接口和清单格式](docs/ADAPTER.md)。示例的字母卡仅用于测试流程。仓库不含游戏素材、训练数据或模型文件。
 
@@ -133,7 +139,7 @@ python -m vodpipe scan --jobs local/reprise.jsonl --out local/boards --all --rou
 - 自动分段依赖已有的录播清单。也可用 `--jobs` 指定本机 JSONL，每行提供唯一的 game 与 round、source、video、start、end。时间为原片绝对秒数。audit 还需要 original 以匹配旧工作台。
 - 购买要求稳定卡面变为已售。确认框单独处理，短时三选一覆盖会先检查是否回到原有商店。金币变化只能提供辅助证据。卡位顺序、费用或等级看不清时保留疑点。
 - 同一回合的卡名按重复次数比较，另查卡名与卡槽是否一起匹配。工作台可能有重复冻结、人工修正和同一时间戳下的多步操作。对照结果不能直接推算未见录播的识别准确率。
-- 导出的是已确认的商店动作标签，**还不能直接当作完整 BC 轨迹**。开场棋盘是独立快照，无法说明整备期间每次部署、转向、撤回的顺序。策略选择、视角误判和缺失步骤仍需复核。出怪不在当前采集范围。
+- 工作台导出商店或整备的已确认标签，**还不能直接当作完整 BC 轨迹**。开场棋盘是独立快照，无法说明整备期间每次部署、转向、撤回的顺序。策略选择、视角误判和缺失步骤仍需复核。出怪不在当前采集范围。
 
 更多背景见 [项目说明](docs/PROJECT.md) 和 [数据格式](docs/DATA.md)。
 
@@ -143,8 +149,9 @@ python -m vodpipe scan --jobs local/reprise.jsonl --out local/boards --all --rou
 python -m unittest discover -s tests
 ```
 
-可选的页面交互测试需要 Playwright 和 Microsoft Edge。请先运行一次合成示例。
+可选的页面交互测试需要 Playwright 和 Microsoft Edge。工作台测试会自己生成临时录播。检查原离线校对页前请先运行一次源码合成示例。
 
 ```sh
+python -m tests.check_workbench --channel msedge
 python tests/check_local_pages.py --demo local/demo
 ```

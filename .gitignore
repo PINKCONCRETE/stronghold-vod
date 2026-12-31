@@ -8,6 +8,9 @@
 !/vodpipe/
 !/vodpipe/*.py
 !/vodpipe/atlas.html
+!/vodpipe/workbench.html
+!/vodpipe/workbench.css
+!/vodpipe/workbench.js
 !/vodpipe/board.html
 !/vodpipe/prep.html
 !/vodpipe/prep-ledger.js

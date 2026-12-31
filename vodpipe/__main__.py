@@ -12,6 +12,8 @@ def main():
     p=argparse.ArgumentParser(prog="vodpipe",description="录播分区识别与动作校对")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     s=p.add_subparsers(dest="op",required=True)
+    from .workbench import register as register_workbench
+    register_workbench(s)
     def command(name,description,*fields):
         d=s.add_parser(name,help=description,description=description)
         if "root" in fields:
@@ -149,6 +151,10 @@ def main():
     exp.add_argument("--review",type=Path,required=True)
     exp.add_argument("--file",type=Path,required=True)
     a=p.parse_args()
+    if a.op=="workbench":
+        from .workbench import serve
+        serve(a)
+        return
     if a.op=="prep-index":
         from .prep_index import build
         print(build(a.out,a.pages,separate=a.separate).resolve())

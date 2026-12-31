@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="desk-key" content="__DESK_KEY__">
+<meta name="color-scheme" content="dark">
+<title>Stronghold VOD · 录播工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ffcb55' d='M4 3h7v6h4V3h6v6h4V3h7v17L18 33 4 20z'/%3E%3Cpath fill='%2313161b' d='M14 12.5v12l10-6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/desk.css">
+<script src="/desk.js" defer></script>
+</head>
+<body>
+<header class="mast">
+  <div class="brand" aria-label="Stronghold VOD">
+    <svg class="brand-icon" width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M4 3h7v6h4V3h6v6h4V3h7v17L18 33 4 20z"/><path fill="#13161b" d="M14 12.5v12l10-6z"/></svg>
+    <span>Stronghold <b>VOD</b></span>
+  </div>
+  <nav aria-label="工作台">
+    <button data-tab="review" class="current"><i data-icon="review"></i>动作复核</button>
+    <button data-tab="scan"><i data-icon="film"></i>录播与扫描<span id="runLight" hidden></span></button>
+    <button data-tab="setup"><i data-icon="adjust"></i>识别配置</button>
+  </nav>
+  <div class="mast-end">
+    <span id="online" class="signal"><i></i>本地运行</span>
+    <button id="keysBtn" class="icon" title="键盘快捷键  ?" aria-label="键盘快捷键"><i data-icon="keyboard"></i></button>
+    <button id="exportBtn" class="button"><i data-icon="download"></i>导出<span id="exportCount" hidden></span></button>
+  </div>
+</header>
+<div id="connecting" class="connecting"><span class="spinner"></span>正在载入本地工作台</div>
+<main id="review" class="view review" hidden>
+  <aside class="inbox" id="inbox">
+    <div class="inbox-top">
+      <div class="batch-cap">
+        <i data-icon="layers"></i><div><select id="batch" aria-label="复核批次"></select><small id="batchDesc"></small></div>
+        <button class="icon small mobile" id="closeInbox" aria-label="收起队列"><i data-icon="x"></i></button>
+      </div>
+      <div id="listTabs" class="seg">
+        <button data-list="focus">重点<span id="focusCount"></span></button>
+        <button data-list="all">全部</button>
+        <button data-list="done">已处理</button>
+      </div>
+      <div class="search-row">
+        <label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="搜索干员、物品或动作" aria-label="搜索干员、物品或动作"></label>
+        <button class="button square" id="filter" title="筛选局号、回合和疑点" aria-label="筛选队列"><i data-icon="filter"></i></button>
+      </div>
+      <div id="filters" hidden>
+        <select id="game" aria-label="对局"></select><select id="round" aria-label="回合"></select>
+        <select id="issue" aria-label="线索"></select><select id="verdict" aria-label="状态"></select>
+        <button class="link" id="clearFilters">重置筛选</button>
+      </div>
+      <div class="list-cap"><span id="listLabel"></span><button id="sort" title="切换排序"><i data-icon="sort"></i><span>时间顺序</span></button></div>
+    </div>
+    <div id="events" class="event-list" aria-label="复核队列"></div>
+    <div id="queueStats"></div>
+  </aside>
+  <button class="scrim" id="scrim" aria-label="收起队列"></button>
+  <section class="stage" id="stage">
+    <div class="stage-heading">
+      <button class="icon mobile" id="showInbox" aria-label="打开队列"><i data-icon="list"></i></button>
+      <div class="context" id="context"></div>
+      <div class="stepper">
+        <button class="icon" id="prev" title="上一条   ↑" aria-label="上一条"><i data-icon="left"></i></button>
+        <span id="position" class="mono"></span>
+        <button class="icon" id="next" title="下一条   ↓" aria-label="下一条"><i data-icon="right"></i></button>
+      </div>
+    </div>
+    <div id="monitor">
+      <div id="player">
+        <div class="screen" id="screen">
+          <video id="film" muted playsinline preload="metadata" disablepictureinpicture></video>
+          <img id="still" alt="所选动作原片" draggable="false" hidden>
+          <span class="screen-tag" id="frameTag"></span>
+          <span class="overlay" id="videoNotice" hidden></span>
+          <button class="center-play" id="middlePlay" aria-label="播放片段"><i data-icon="play"></i></button>
+        </div>
+        <div class="timeline">
+          <div id="track"><div id="progress"></div><div id="markers"></div></div>
+          <input type="range" min="0" max="1000" step="1" value="0" id="seek" aria-label="片段时间">
+        </div>
+        <div class="transport">
+          <button class="icon" id="play" title="播放或暂停  Space" aria-label="播放或暂停"><i data-icon="play"></i></button>
+          <button class="icon" id="frameBack" title="上一帧   ←" aria-label="上一帧"><i data-icon="stepBack"></i></button>
+          <button class="icon" id="frameNext" title="下一帧   →" aria-label="下一帧"><i data-icon="stepNext"></i></button>
+          <span id="clock" class="mono"></span>
+          <span class="fill"></span>
+          <button class="icon" id="locate" aria-label="回到触发帧" title="回到触发帧   T"><i data-icon="focus"></i></button>
+          <button class="icon" id="loop" aria-label="循环播放" title="循环播放当前片段" aria-pressed="true"><i data-icon="loop"></i></button>
+          <select id="speed" aria-label="播放倍速" title="播放倍速"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option></select>
+          <button class="icon" id="expand" title="全屏查看" aria-label="全屏查看"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div class="evidence-head">
+        <div class="inline"><i data-icon="frames"></i><h2>关键帧</h2><small id="shotCount"></small></div>
+        <button class="link" id="extend" title="向前、向后各延长五秒"><i data-icon="clock"></i>前后 5 秒</button>
+        <button class="link" id="snapshotBtn" hidden><i data-icon="grid"></i>开场棋盘</button>
+        <button class="link" id="moreShots">全部证据<i data-icon="right"></i></button>
+      </div>
+      <div id="frames"></div>
+      <div class="neighbors" id="neighbors"></div>
+    </div>
+    <div id="empty" class="empty" hidden></div>
+  </section>
+  <aside class="verify">
+    <div class="verify-top"><i data-icon="edit"></i><h2>动作核对</h2><span class="fill"></span><span id="status"></span></div>
+    <div id="editor" class="editor"></div>
+    <div class="decision" id="decision">
+      <div class="duo">
+        <button class="button danger" id="skip" title="排除此条  X"><i data-icon="x"></i>排除</button>
+        <button class="button" id="later" title="标记为稍后复核  S"><i data-icon="clock"></i>稍后再看</button>
+      </div>
+      <button id="keep" class="button primary"><i data-icon="check"></i>确认并下一条<kbd>↵</kbd></button>
+      <div class="save-msg" id="saveMsg"></div>
+    </div>
+  </aside>
+</main>
+<main id="scan" class="view page" hidden></main>
+<main id="setup" class="view page" hidden></main>
+<footer id="foot">
+  <span id="footStatus"></span><span class="fill"></span>
+  <div id="hints"><span><kbd>↑</kbd><kbd>↓</kbd> 切换动作</span><span><kbd>←</kbd><kbd>→</kbd> 逐帧</span><span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>Enter</kbd> 确认</span></div>
+</footer>
+<dialog id="dialog">
+  <div class="dialog-top"><h2 id="dialogTitle"></h2><button id="dialogClose" class="icon" aria-label="关闭"><i data-icon="x"></i></button></div>
+  <div id="dialogBody"></div>
+</dialog>
+<datalist id="names"></datalist>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+</body></html>
