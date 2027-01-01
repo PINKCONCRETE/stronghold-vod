@@ -53,10 +53,18 @@ def example(base):
                  names=["蜂鸣器", "奥斯塔", "复奏", "忍冬", "伺夜", "初雪"])]
 
 
-def run_worker(root, rows, side, entry, mode, smoke):
+def run_worker(root, rows, side, entry, mode, smoke, *, artwork=None, targets=False, taken=False,
+               pc_templates=False, alpha_squad=False):
+    if taken and not targets:
+        raise ValueError("Post-click probes require target checks")
+    if targets and entry != "shop":
+        raise ValueError("Target checks require the full shop reader")
     requests = []
     for row in rows:
         request = {"image": row["image"]}
+        if targets:
+            request["targets"] = True
+            request["taken"] = taken
         if entry == "cards":
             request.update(level=row["level"], count=len(row["names"]), reward=row["group"] not in PAID)
         requests.append(request)
@@ -64,8 +72,8 @@ def run_worker(root, rows, side, entry, mode, smoke):
     mode = mode or ("mode_multi_hard" if device == "pc" else "mode_single_20")
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1", OMP_NUM_THREADS="1")
     with tempfile.TemporaryDirectory(prefix="reward-replay-") as directory:
-        job = dict(root=str(root), device=device, mode=mode, requests=requests, scratch=directory,
-                   index=None if smoke else side == "candidate")
+        job = dict(root=str(root), device=device, mode=mode, requests=requests, scratch=directory, artwork=artwork,
+                   index=None if smoke else side == "candidate", pc_templates=pc_templates, alpha_squad=alpha_squad)
         flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == "win32" else 0
         subprocess.run([sys.executable, "-B", "-X", "utf8", str(HERE / "worker.py")],
                        input=json.dumps(job).encode(), env=env, check=True, creationflags=flags)

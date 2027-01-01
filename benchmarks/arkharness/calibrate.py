@@ -65,7 +65,8 @@ def prepare(args):
         if device not in ("pc", "mobile") or type(level) is not int or level not in range(1, 7):
             raise ValueError("Invalid device or level")
         config = assets / ("pc/slots.json" if device == "pc" else "slots.json")
-        shop = json.loads(config.read_bytes())["shop"]
+        slots = json.loads(config.read_bytes())
+        shop = slots["shop"]
         positions = shop["layouts"][str((1, 2, 2, 4, 4, 4)[level - 1])]
 
         def center(slot):
@@ -76,13 +77,29 @@ def prepare(args):
         for slot, label in row.get("cards", {}).items():
             if not isinstance(label, str) or not label.startswith("char_"):
                 raise ValueError("Expected a charId for each operator")
+            if "rewardCardROI" not in shop:
+                raise ValueError("Reviewed card crops require the separate reward-template reader")
             tile = region(rgb, shop["rewardCardROI"], center(int(slot)))
             observations.append((label, tile.resize((58, 74), Image.Resampling.BILINEAR)))
-        if not any(k in row for k in ("empty", "zero_cost", "tier")):
+        if not any(k in row for k in ("empty", "zero_cost", "tier", "heading", "button")):
             continue
         if device != "pc":
             raise ValueError("This revision only calibrates PC controls")
+        geometry = slots.get("shopControls")
+        boxes = dict(shop.get("rewardMarkers", {}))
+        if geometry:
+            boxes.update(empty=geometry["empty"], zero_cost=geometry["zeroCost"],
+                         max_level=geometry["maxLevel"], freeze=geometry["freeze"],
+                         unfreeze=geometry["freeze"],
+                         level=geometry["headings"][(0, 1, 1, 2, 2, 2)[level - 1]])
+            boxes[f"tier_{level}"] = geometry["tiers"][level - 1]
         anchors = {k: center(row[k]) for k in ("empty", "zero_cost") if k in row}
+        if row.get("heading") is True:
+            anchors["level"] = 0
+        if "button" in row:
+            if row["button"] not in ("freeze", "unfreeze"):
+                raise ValueError("Use freeze or unfreeze for the PC button")
+            anchors[row["button"]] = 0
         if row.get("tier") is True:
             anchors[f"tier_{level}"] = 0
             if level == 6:
@@ -90,7 +107,9 @@ def prepare(args):
         for key, cx in anchors.items():
             if key in controls:
                 raise ValueError(f"Select one reference for {key}")
-            controls[key] = region(rgb, shop["rewardMarkers"][key], cx)
+            if key not in boxes:
+                raise ValueError(f"No calibration for {key} in this checkout")
+            controls[key] = region(rgb, boxes[key], cx)
 
     if not observations and not controls:
         raise ValueError("No reference crops selected")
@@ -98,6 +117,9 @@ def prepare(args):
         raise ValueError("At least two distinct operators are needed")
     if controls:
         missing = {"empty", "zero_cost", "max_level", *(f"tier_{i}" for i in range(1, 7))} - controls.keys()
+        buttons = {"level", "freeze", "unfreeze"}
+        if buttons.intersection(controls):
+            missing.update(buttons - controls.keys())
         if missing:
             raise ValueError(f"Incomplete controls: {sorted(missing)}")
     args.out.mkdir(parents=True, exist_ok=False)

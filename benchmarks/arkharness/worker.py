@@ -14,13 +14,59 @@ import yaml
 from PIL import Image
 
 
+def peak_mib(process):
+    if sys.platform == "win32":
+        peak = process.memory_info().peak_wset
+    else:
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        if sys.platform != "darwin":
+            peak *= 1024
+    return round(peak / 2**20, 2)
+
+
 def load_image(path):
-    if path.suffix.lower() in {".bgr", ".pc", ".phone"}:
+    if path.suffix.lower() in {".bgr", ".pc", ".phone", ".vod"}:
+        if path.stat().st_size != 720 * 1280 * 3:
+            raise ValueError("Expected one raw 1280x720 BGR frame")
         return np.fromfile(path, np.uint8).reshape(720, 1280, 3)
     with Image.open(path) as image:
         if image.size != (1280, 720):
             raise ValueError(f"Expected a calibrated 1280x720 frame, got {image.size}")
         return np.asarray(image.convert("RGB"))[:, :, ::-1].copy()
+
+
+def check_targets(reader, frame, level, slots, choices, *, taken=False):
+    """Replay pre-click recognition only. Expected IDs come from the reader, never from labels."""
+    from harness.screen.shop import RewardRecognition
+
+    def probe_slot(index, expected, *, after=False):
+        probe = RewardRecognition(reader, index, expected_id=expected, expected_price=0,
+                                  reward_kind=slots[index]["kind"])
+        # Discard recognition caches. No pipeline action or controller command is issued.
+        fresh = type(frame)(frame.context, frame.image)
+        if after:
+            return probe.taken(fresh, level=level) is not None
+        return probe.target(fresh, current_round=0, level=level, funds=None) is not None
+
+    result = dict(choices=len(choices), checked=0, matched=0, negatives=0, false_accept=0)
+    if taken:
+        result.update(false_taken=0, replaced=0)
+    for i in choices:
+        key = slots[i].get("id")
+        if not key:
+            continue
+        result["checked"] += 1
+        result["matched"] += int(probe_slot(i, key))
+        if taken:
+            result["false_taken"] += int(probe_slot(i, key, after=True))
+        other = next((slots[j]["id"] for j in choices if slots[j].get("id") not in (None, key)), None)
+        if other:
+            result["negatives"] += 1
+            result["false_accept"] += int(probe_slot(i, other))
+            if taken:
+                result["replaced"] += int(probe_slot(i, other, after=True))
+    return result
 
 
 def recognize(reader, api, frame, game, request):
@@ -62,7 +108,10 @@ def recognize(reader, api, frame, game, request):
             cards.append(dict(index=i, name=row.get("name"), source=raw.get("source"),
                               template=raw.get("template"), reason=raw.get("reason"),
                               chosen=i in choices))
-    return dict(cards=cards, phase=phase, level=level)
+    result = dict(cards=cards, phase=phase, level=level)
+    if request.get("targets"):
+        result["targets"] = check_targets(reader, frame, level, slots, choices, taken=request.get("taken", False))
+    return result
 
 
 def main():
@@ -86,6 +135,15 @@ def main():
     if Path(paths.ROOT).resolve() != root or PC != (job["device"] == "pc"):
         raise RuntimeError("Loaded the wrong ArkHarness or device profile")
     reader = replay.Reader(replay.GAME_DATA, replay.load_slots())
+    if job.get("alpha_squad"):
+        from harness.adapters.alpha_ark.backend import AlphaBackend
+        from harness.engine import squad
+        capabilities = AlphaBackend.capabilities
+        names = capabilities.squad_picks
+        records, _ = squad(names, job["mode"], extra_pool=capabilities.extra_squad_pool)
+        reader.bind_squad(replay.GAME_DATA, records)
+        if not names or any(len(reader.shop_base_names["chess"].get(name, ())) != 1 for name in names):
+            raise RuntimeError("Incomplete AlphaArk squad. Check the reader, static data and runtime versions.")
     reader.save_board_samples = False
     reader.mode_id_hint = job["mode"]
     game = reader.mode_records[job["mode"]]
@@ -93,6 +151,16 @@ def main():
     active = bool(bank and bank.banks and bank.roi)
     if job["index"] is not None and active != job["index"]:
         raise RuntimeError("Reward template index missing, invalid or active on the wrong side")
+    if job.get("artwork") is not None:
+        if not reader.templates.artwork:
+            raise RuntimeError("Both readers need the original shop artwork bank")
+        for key in ("item_icons", "portraits"):
+            if (getattr(reader.templates, key, None) is not None) != job["artwork"]:
+                raise RuntimeError(f"Unexpected state of {key} on this side")
+    if job.get("pc_templates"):
+        from harness.screen.recognition.shop_controls import load_controls
+        if not PC or load_controls() is None or not getattr(reader.templates, "titles", None):
+            raise RuntimeError("The PC replay requires both local control and title templates")
     requests = job["requests"]
     process = psutil.Process()
 
@@ -119,15 +187,7 @@ def main():
                         row["ms"] = round((end - start) * 1000, 5)
                         records.append(row)
                 cores = (time.process_time() - cpu) / (time.perf_counter() - wall)
-                memory = process.memory_info()
-                if sys.platform == "win32":
-                    peak = memory.peak_wset
-                else:
-                    import resource
-                    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-                    if sys.platform != "darwin":
-                        peak *= 1024
-                self.result = dict(records=records, peak_mib=round(peak / 2**20, 2),
+                self.result = dict(records=records, peak_mib=peak_mib(process),
                                    cold_ms=round(cold, 3), cpu_cores=round(cores, 3), index=active)
             except Exception as exc:
                 self.error = exc

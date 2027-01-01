@@ -36,6 +36,20 @@ python -m vodpipe calibrate --jobs local/jobs.jsonl --game 1 --round 1 --time 14
 
 运行 `python -m examples.demo` 可在 `local/demo/studio/` 看到一份完整的测试目录。在自己的目录中使用有权处理的图像制作模板。等级锚点需保持与卡槽的相对位置，扫描器按锚点中心和最右卡槽推算四至六格布局。
 
+### 可选的商店素材
+
+在可信适配器目录里提供 `visual_assets.py`，扫描时会一并导入。没有这个文件时，已有卡图库和人工标注仍能使用。以下接口只需提供所用部分。
+
+| 接口 | 数据约定 |
+| --- | --- |
+| `variants()` | 每项为 `(名称, 变体, 类型, 本机图片路径)`。取类型为 `portrait` 或 `portraitE2` 的 180×360 透明立绘。按干员比较分差，同名皮肤不互相竞争 |
+| `DATA` | Path 目录，含当季 `items.json`。用 `iconId` 查找唯一的非金色装备名称 |
+| `SIM` 和 `resource(url)` | `SIM / "data/assets.json"` 的 `items` 是图标 ID 到本机 PNG 资源标识的映射。函数返回可读取的本机 Path。透明图标按不同底色合成，未绑定图标也参与分差比较 |
+
+`studio_frame.dictionary()` 对干员返回 `False`，对装备返回 `True`。至少准备两个不同候选供对应的匹配器比较。只认识装备图标不能确定谁购买或持有它。
+
+给 `scan`、`prep-trace` 或 `prep-ledger` 加 `--shop-font local/chinese.ttf`，可使用 Pillow 从本机中文字体渲染名条，补充金光下的读数。它与 `--templates-only` 兼容，独立于立绘和装备库。更换皮肤、字体、图标或词表后请重新检查少量清晰和遮挡样本。只测试新读法可用[独立脚本](../benchmarks/arkharness/HYBRID.md#5-单跑-vod-纯模板)。
+
 ### 纯模板模式
 
 | 接口 | 输入与输出 |
@@ -53,7 +67,7 @@ python -m vodpipe scan --jobs local/jobs.jsonl --studio local/studio --templates
 python -m vodpipe review --jobs local/jobs.jsonl --out local/batch1
 ```
 
-打开 `local/batch1/review.html`，逐条核对后下载校对文件。导出示例见[快速体验](../README.md#快速体验)。
+打开 `local/batch1/review.html`，逐条核对后下载校对文件。导出示例见[从源码体验离线校对页](../README.md#从源码体验离线校对页)。
 
 ### 可选的 OCR 和历史工作台
 

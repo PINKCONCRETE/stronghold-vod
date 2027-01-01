@@ -1,4 +1,8 @@
-# ArkHarness 免费干员奖励识别对照
+# ArkHarness 离线识别对照
+
+**互补识别**的[报告](hybrid/REPORT.md)和[复现步骤](HYBRID.md)覆盖上游、模型配合本地模板、联用独立奖励补丁三种配置，另含纯模板 VOD、装备、精锐小人和选项 ID 复核。
+
+## 免费干员奖励专项
 
 [本轮报告](results/REPORT.md) · [上一轮报告](previous/REPORT.md) · [上游源码](https://github.com/ArkStrongholdRL/ArkHarness/tree/ffe4a4a12f12bf0d825953959c5a0754daab581c) · [模板补丁](https://github.com/PINKCONCRETE/ArkHarness/commit/46ee73fa5b32519cabfc14c85b5bc42e6a22b454)
 

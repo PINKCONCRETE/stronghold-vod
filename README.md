@@ -4,7 +4,9 @@
 
 **[本机工作台](docs/WORKBENCH.md)** 可以选片段、校准区域、从录播取样、启动扫描、逐帧复核并导出人工确认的标签。扫描结果、复核决定和模板配置分别保存。工作台只监听本机地址，不提供上传功能。
 
-**[ArkHarness 合成奖励识别对照](benchmarks/arkharness/)** 提供[逐组报告](benchmarks/arkharness/results/REPORT.md)、匿名统计和离线测试脚本。可以直接重算表格，也可以用自己的商店截图比较上游与模板版的正确率、耗时和峰值内存。
+**[ArkHarness 商店、装备和精锐识别对照](benchmarks/arkharness/hybrid/REPORT.md)** 同时报告上游、模型配合本地模板、联用奖励补丁，以及独立的 VOD 纯模板结果。[复现步骤](benchmarks/arkharness/HYBRID.md)包含公开样例、匿名统计、准确率、耗时和峰值内存。另有[免费奖励专项](benchmarks/arkharness/README.md)。
+
+源码版可以从本地素材补充[装备图标、干员皮肤与卡名字形](docs/ADAPTER.md#可选的商店素材)。使用下方 v0.3.0 发布包时还没有这组新参数。
 
 ## 安装并打开工作台
 
