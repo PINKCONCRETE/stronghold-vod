@@ -211,15 +211,21 @@ class Library:
     def has(self, key):
         return bool(self.active.get(key))
 
-    def score(self, gray, key, region=None):
+    def locate(self, gray, key, region=None):
+        """Best enabled exemplar and its top-left corner in the reference frame."""
         if not self.has(key):
-            return -1.
+            return -1., None
         x,y,r,b = region or self.geometry[key][1]
         patch = gray[max(0,y):b,max(0,x):r]
         if any(a < b for a,b in zip(patch.shape, self.active[key][0].shape)):
-            return -1.
-        return max(float(cv2.matchTemplate(patch, sample, cv2.TM_CCOEFF_NORMED).max())
+            return -1., None
+        matches = (cv2.minMaxLoc(cv2.matchTemplate(patch, sample, cv2.TM_CCOEFF_NORMED))
                    for sample in self.active[key])
+        _, score, _, (dx, dy) = max(matches, key=lambda v: v[1])
+        return score, (max(0, x) + dx, max(0, y) + dy)
+
+    def score(self, gray, key, region=None):
+        return self.locate(gray, key, region)[0]
 
     def hit(self, gray, key, region=None):
         return self.score(gray,key,region) >= self.threshold[key]

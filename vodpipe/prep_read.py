@@ -110,16 +110,18 @@ class PrepReader:
 
     def _reward(self, hd, gray, t):
         # All slot indices below are local to the rightmost three cards.
-        if sum(self.controls.slot(gray, "zero_cost", i, 6, 0, 0) for i in (3, 4, 5)) < 2:
+        offset = self.controls.reward_offset(gray)
+        if offset is None:
             return None
+        dx, dy = offset
         offers = []
         for i in range(3):
-            x = 909+i*177
-            large = hd[798:1020, x:x+174]
+            x = 909+i*177+dx
+            large = hd[798+dy:1020+dy, x:x+174]
             small = cv2.resize(large, (58, 74), interpolation=cv2.INTER_AREA)
             if (self.studio.sf.is_confirmation(small)
-                    or self.controls.slot(gray, "confirm", i+3, 6, 0, 0)
-                    or self.controls.slot(gray, "confirm_text", i+3, 6, 0, 0)):
+                    or self.controls.slot(gray, "confirm", i+3, 6, dx, dy)
+                    or self.controls.slot(gray, "confirm_text", i+3, 6, dx, dy)):
                 offers.append("#")
                 continue
             # Cache the body of the card. Never reuse a name after a new offer.

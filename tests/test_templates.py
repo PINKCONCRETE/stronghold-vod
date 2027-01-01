@@ -236,6 +236,27 @@ class ControlBank(unittest.TestCase):
         gray[935:947, 764:780] = gray[935:947, 941:957] = free
         self.assertEqual(inspect().state, "reward")
 
+    def test_reward_row_follows_two_consistent_prices_only(self):
+        zero = self.add("zero_cost", 410, 801)
+        controls = Controls(self.load(), ROI)
+        gray = np.zeros((1080, 1728), np.uint8)
+        self.assertIsNone(controls.reward_offset(gray))
+        gray[835:847, 941:957] = zero
+        self.assertIsNone(controls.reward_offset(gray))
+        gray[835:847, 1118:1134] = zero
+        self.assertEqual(controls.reward_offset(gray), (0, 34))
+        gray[801:813, 1295:1311] = zero
+        self.assertEqual(controls.reward_offset(gray), (0, 0))
+        gray.fill(0)
+        gray[801:813, 941:957] = gray[801:813, 1118:1134] = zero
+        self.assertEqual(controls.reward_offset(gray), (0, 0))
+        for dx in (13, -18):
+            with self.subTest(dx=dx):
+                gray.fill(0)
+                for left in (941, 1118, 1295):
+                    gray[816:828, left+dx:left+dx+16] = zero
+                self.assertEqual(controls.reward_offset(gray), (dx, 15))
+
     def test_free_credit_fonts_and_missing_price(self):
         large = [self.add(key,shape=(19,13)) for key in FREE_LARGE]
         small = [self.add(key,shape=(15,9)) for key in FREE_SMALL]

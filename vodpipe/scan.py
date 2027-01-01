@@ -52,12 +52,12 @@ def check_jobs(jobs):
         raise ValueError("No matching windows")
 
 
-def scan(jobs,root,out,hz=10,ocr=True,roi=None,controls=None,settings=None):
+def scan(jobs,root,out,hz=10,ocr=True,roi=None,controls=None,settings=None,*,shop_font=None):
     check_jobs(jobs)
     if settings and not controls:
         raise ValueError("Supply --controls together with --settings")
     bank=Library(controls,settings) if controls else None
-    reader=Studio(root,ocr=ocr)
+    reader=Studio(root,ocr=ocr,shop_font=shop_font)
     if bank:
         reader.labels=bank.labels
         if any(row["name"] not in reader.names for row in bank.labels.rows.values()):

@@ -163,7 +163,7 @@ def _read(root, row, events, profile):
 
 
 def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
-            game=None, shop=None, ocr=True, dense=False):
+            game=None, shop=None, ocr=True, dense=False, shop_font=None):
     """Run between the unmodified preparation pass and the optional gear and motion passes."""
     root, folder = Path(out), Path(folder)
     dest = root if game is None else root/"prep"/f"game-{game}"
@@ -176,7 +176,7 @@ def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
     for q in records(shop/"candidates.jsonl"):
         groups[pair(q)].append(q)
     bank = Library(controls, settings)
-    engine = Studio(studio, ocr=ocr)
+    engine = Studio(studio, ocr=ocr, shop_font=shop_font)
     engine.labels = bank.labels
     kinds = {k: "item" if value else "chess" for k, value in engine.names.items()}
     reader = PrepReader(bank, engine, folder, read_cues(cues) if cues else None)

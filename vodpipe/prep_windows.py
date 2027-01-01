@@ -49,12 +49,12 @@ def verify_batch(out, shop, game):
             verify(window, boards.get(pair(window)))
 
 
-def scan(jobs, selected, openings, out, studio, hz, ocr, roi, controls, settings):
+def scan(jobs, selected, openings, out, studio, hz, ocr, roi, controls, settings, *, shop_font=None):
     """Leave the input jobs and any previous board scans unchanged."""
     from .scan import scan as read_shops
     planned = list(plan(jobs, selected, records(Path(openings)/"boards.jsonl")))
     work = [job for job, _ in planned]
-    rows = read_shops(work, studio, out, hz, ocr, roi, controls, settings)
+    rows = read_shops(work, studio, out, hz, ocr, roi, controls, settings, shop_font=shop_font)
     result = []
     for row, (job, boundary) in zip(rows, planned, strict=True):
         if pair(row) != pair(job) or row["source"] != job["source"]:

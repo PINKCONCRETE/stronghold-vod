@@ -125,6 +125,8 @@ def main():
     book.add_argument("--source-coins",type=Path,help="本机盟约之币面额与角标模板 NPZ，匹配时排除当前局")
     book.add_argument("--studio",type=Path,help="可选的本地读卡器，仅重读未认出的商品，需 --shop")
     book.add_argument("--templates-only",action="store_true",help="复查商品时禁用本地文字识别")
+    for reader in (scan, prep, book):
+        reader.add_argument("--shop-font",type=Path,help="可选，用本地中文字体生成商店卡名字形模板")
     book.add_argument("--recheck",action="store_true",help="回看准备键遮挡和奖励面板后的精锐落点，需要 --shop 和 --studio")
     book.add_argument("--dense",action="store_true",help="配合 --recheck 读取原先带 --dense 的整备缓存")
     command("audit","和工作台已有人工动作只读比对","game","jobs","root","out")
@@ -174,7 +176,7 @@ def main():
         print(scan_ledger(records(a.jobs),a.out,a.game,a.board,a.controls,a.settings,a.cues,
                           a.chess,a.items,batch=a.batch,gear=bool(a.items),pointer=a.pointer,panels=a.panels,
                           shop=a.shop,studio=a.studio,ocr=not a.templates_only,recheck=a.recheck,dense=a.dense,
-                          cards=a.cards,backups=a.backups,tokens=a.tokens,panel_font=a.panel_font,
+                          cards=a.cards,backups=a.backups,tokens=a.tokens,panel_font=a.panel_font,shop_font=a.shop_font,
                           item_icons=a.item_icons,item_sources=a.item_sources,
                           source_badges=a.source_badges,source_coins=a.source_coins))
         return
@@ -204,11 +206,11 @@ def main():
         jobs=records(a.jobs)
         verify_batch(a.out,a.shop or a.out,a.game)
         print(scan_prep(jobs,a.out,a.studio,a.board,a.controls,a.settings,a.cues,a.chess,
-                        game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense))
+                        game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font))
         if a.repair_drags:
             from .prep_drag_repair import recover
             print(recover(jobs,a.out,a.studio,a.board,a.controls,a.settings,a.cues,a.chess,
-                          game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense))
+                          game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font))
         if a.gear:
             from .prep_gear import scan as scan_items
             print(scan_items(jobs,a.out,a.studio,a.gear,game=a.game,ocr=not a.templates_only,
@@ -336,9 +338,9 @@ def main():
         if a.through_openings:
             from .prep_windows import scan as scan_through
             scan_through(jobs,selected,a.through_openings,a.out,a.studio,a.hz,
-                         not a.templates_only,roi,a.controls,a.settings)
+                         not a.templates_only,roi,a.controls,a.settings,shop_font=a.shop_font)
         else:
-            run_scan(selected,a.studio,a.out,a.hz,not a.templates_only,roi,a.controls,a.settings)
+            run_scan(selected,a.studio,a.out,a.hz,not a.templates_only,roi,a.controls,a.settings,shop_font=a.shop_font)
         save(a.out/"profile.json",json.dumps(roi))
         work=assemble(a.out)
         print(Counter(x["action"] for x in work))

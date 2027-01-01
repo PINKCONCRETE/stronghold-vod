@@ -52,12 +52,9 @@ class Controls:
             return 10*tens+ones if single is None else None
         return single
 
-    def slot(self, gray, key, index, n, dx, dy):
-        bank = self.bank
-        if not bank.has(key):
-            return False
+    def _slot_region(self, key, index, n, dx, dy):
         # A single sample can originate in any column of the reference six-slot strip.
-        x, y, right, bottom = bank.geometry[key][0]
+        x, y, right, bottom = self.bank.geometry[key][0]
         l,t,r,b = self.shop
         pitch = (r-l)/6
         offset = ((x+right)/2 - 378) % 177
@@ -66,9 +63,34 @@ class Controls:
         w = (right-x)//2+12
         h = (bottom-y)//2+15
         # The three zero-cost cards rise into the strip independently of LEVEL.
-        # Only the reward blocker may search below the settled price position.
+        # Only the zero-cost badge may search below the settled price position.
         travel = round(48*(b-t)/222) if key=="zero_cost" else 0
-        return bank.hit(gray,key,(cx-w,cy-h,cx+w,cy+h+travel))
+        return cx-w,cy-h,cx+w,cy+h+travel
+
+    def slot(self, gray, key, index, n, dx, dy):
+        return self.bank.has(key) and self.bank.hit(gray, key, self._slot_region(key, index, n, dx, dy))
+
+    def reward_offset(self, gray):
+        """Translate the row only when at least two zero-cost markers move together."""
+        key = "zero_cost"
+        if not self.bank.has(key):
+            return None
+        x, top, right, _ = self.bank.geometry[key][0]
+        shifts = []
+        for i in (3, 4, 5):
+            left, y, r, bottom = self._slot_region(key, i, 6, 0, 0)
+            # When another overlay closes the row can slide sideways. Keep
+            # the extra horizontal search local to the aligned three-card read.
+            score, point = self.bank.locate(gray, key, (left-12, y, r+12, bottom))
+            if point and score >= self.bank.threshold[key]:
+                expected = (left + r - (right - x)) / 2
+                shifts.append((point[0] - expected, point[1] - top))
+        if len(shifts) < 2:
+            return None
+        if np.ptp(shifts, axis=0).max() > 3:
+            return 0, 0
+        dx, dy = map(round, np.median(shifts, axis=0))
+        return (dx if 3 <= abs(dx) <= 24 else 0, dy if 3 <= dy <= 48 else 0)
 
     def tier(self, gray, cx, y, n):
         # The same numeral is searched relative to LEVEL, never across all six slots.

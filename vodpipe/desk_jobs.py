@@ -145,10 +145,11 @@ class Presets:
         args = ["--jobs", folder/"jobs.jsonl", "--out", folder]
         studio = ["--studio", paths["studio"]]
         pure = ["--templates-only"] if p["templatesOnly"] else []
+        titles = ["--shop-font", paths["font"]] if self.has("font") else []
         bank = ["--controls", paths["controls"], "--settings", folder/"settings.json"] if self.bank else []
         board = ["--board", paths["board"]] if mode != "shop" else []
         cmd = ["scan", *args, "--all", "--rounds", "all", *studio, *pure, *bank, *board,
-               "--hz", p["hz"], "--roi", folder/"roi.json"]
+               "--hz", p["hz"], "--roi", folder/"roi.json", *titles]
         if board and not p["compensate"]:
             cmd.append("--no-dim")
         if mode == "full" and p["through"]:
@@ -158,7 +159,7 @@ class Presets:
             return
         for game in sorted({j["game"] for j in jobs}):
             scope = args + ["--game", game]
-            base = scope + studio + board + pure + bank + ["--cues", paths["cues"], "--chess", paths["chess"]]
+            base = scope + studio + board + pure + bank + titles + ["--cues", paths["cues"], "--chess", paths["chess"]]
             trace = ["prep-trace", *base]
             ledger = ["prep-ledger", *base, "--shop", folder]
             review = ["prep-review", *scope, "--ledger", "--timeline"]

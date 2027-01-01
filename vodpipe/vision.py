@@ -12,6 +12,9 @@ from .io import field_id
 from .digits import read_counter
 from .controls import Controls, Reading
 from .faces import Unidentified
+from .shop_icons import load_shop_icons
+from .shop_portraits import load_shop_portraits
+from .shop_titles import ShopTitles
 
 # Rectangles are [left, top, right, bottom], in 1728 x 1080 reference pixels.
 # 'shop' covers all six possible card slots. Narrower layouts are flush right.
@@ -108,7 +111,11 @@ def image_delta(a,b):
 
 class Studio:
     """Explicit opt-in to a trusted existing local reader. No weight download, no DB writes."""
-    def __init__(self,root,ocr=True):
+    item_cards = None
+    skin_cards = None
+    title_cards = None
+
+    def __init__(self,root,ocr=True,*,shop_font=None):
         self.root=Path(root).resolve()
         module=self.root/"studio_frame.py"
         if not module.is_file():
@@ -119,6 +126,9 @@ class Studio:
             raise RuntimeError("Wrong reader module in sys.path")
         self.ocr=ocr
         self.names=self.sf.dictionary()
+        self.item_cards=load_shop_icons(self.root, self.names)
+        self.skin_cards=load_shop_portraits(self.root, self.names)
+        self.title_cards=ShopTitles(shop_font, self.names) if shop_font else None
         with np.load(self.root/"cache/hud/templates.npz",allow_pickle=False) as z:
             self.level,self.free=z["level"],z["free"]
         self.templates=roman_templates()
@@ -148,6 +158,13 @@ class Studio:
                     if found:
                         names[i]=(found,"reviewed_template")
                         self.stats["reviewed_card_hits"]+=1
+        for bank, method in ((self.item_cards, "item_template"), (self.skin_cards, "skin_template"),
+                             (self.title_cards, "title_template")):
+            if bank:
+                for i, (name, _) in enumerate(names):
+                    if not name and (found := bank.lookup(large[i])):
+                        names[i]=(found, method)
+                        self.stats[method+"_hits"]+=1
         if not self.ocr:
             return names
         ids=[j for j,(name,_) in enumerate(names) if not name]
@@ -166,7 +183,14 @@ class Studio:
                       for f in ("keys.txt","inference.onnx")]
         # SQLite files may have live WALs. A revision change invalidates this cache.
         files=[self.root/p for p in paths]+[Path(self.sf.DB),Path(str(self.sf.DB)+"-wal")]
-        return field_id([(f.name,f.stat().st_size,f.stat().st_mtime_ns) for f in files if f.exists()])
+        signatures=[(f.name,f.stat().st_size,f.stat().st_mtime_ns) for f in files if f.exists()]
+        if self.item_cards:
+            signatures.append(("item_template", self.item_cards.identity))
+        if self.skin_cards:
+            signatures.append(("skin_template", self.skin_cards.identity))
+        if self.title_cards:
+            signatures.append(("title_template", self.title_cards.identity))
+        return field_id(signatures)
 
 
 class Scanner:
