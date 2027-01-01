@@ -1,0 +1,7 @@
+{
+  "base": "23d8b869c471c23c1ae4a93569dd5c5449666f24",
+  "base_static": "d34dd533557ce268d0fc98b874d3a4474bf53bca",
+  "candidate": "60a73e6e29b01435f12f603089d829acd795ce91",
+  "candidate_static": "d34dd533557ce268d0fc98b874d3a4474bf53bca",
+  "patch": "46ee73fa5b32519cabfc14c85b5bc42e6a22b454"
+}

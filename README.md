@@ -4,6 +4,8 @@
 
 **[本机工作台](docs/WORKBENCH.md)** 可以选片段、校准区域、从录播取样、启动扫描、逐帧复核并导出人工确认的标签。扫描结果、复核决定和模板配置分别保存。工作台只监听本机地址，不提供上传功能。
 
+**[ArkHarness 合成奖励识别对照](benchmarks/arkharness/)** 提供[逐组报告](benchmarks/arkharness/results/REPORT.md)、匿名统计和离线测试脚本。可以直接重算表格，也可以用自己的商店截图比较上游与模板版的正确率、耗时和峰值内存。
+
 ## 安装并打开工作台
 
 使用 Python 3.11 或更新版本，在可写目录运行。下面安装 [v0.3.0 发布包](https://github.com/PINKCONCRETE/stronghold-vod/releases/tag/v0.3.0) 并用合成录播启动浏览器。

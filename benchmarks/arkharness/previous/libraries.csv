@@ -1,0 +1,7 @@
+library,correct,wrong,blank,whole,frames
+stock,1,0,2,0,61
+stock,2,0,1,0,32
+stock,3,0,0,1,28
+stock_font,1,0,2,0,4
+stock_font,2,0,1,0,30
+stock_font,3,0,0,1,87

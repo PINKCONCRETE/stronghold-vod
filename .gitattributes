@@ -7,5 +7,7 @@
 *.css text eol=lf
 MANIFEST.in text eol=lf
 *.json text eol=lf
+benchmarks/arkharness/**/*.csv text eol=lf
+benchmarks/arkharness/requirements.txt text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf

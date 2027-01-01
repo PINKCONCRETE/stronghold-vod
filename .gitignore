@@ -1,4 +1,4 @@
-# Only source files, docs, public synthetic tests and default ROI configs belong in Git.
+# Keep local media, manifests and templates private. Allow only the published benchmark tables.
 *
 !/.gitignore
 !/.gitattributes
@@ -24,6 +24,25 @@
 !/docs/*.md
 !/profiles/
 !/profiles/*.json
+!/benchmarks/
+!/benchmarks/arkharness/
+!/benchmarks/arkharness/README.md
+!/benchmarks/arkharness/benchmark.py
+!/benchmarks/arkharness/worker.py
+!/benchmarks/arkharness/report.py
+!/benchmarks/arkharness/calibrate.py
+!/benchmarks/arkharness/requirements.txt
+!/benchmarks/arkharness/results/
+!/benchmarks/arkharness/results/REPORT.md
+!/benchmarks/arkharness/results/counts.csv
+!/benchmarks/arkharness/results/trials.csv
+!/benchmarks/arkharness/results/revisions.json
+!/benchmarks/arkharness/previous/
+!/benchmarks/arkharness/previous/REPORT.md
+!/benchmarks/arkharness/previous/counts.csv
+!/benchmarks/arkharness/previous/trials.csv
+!/benchmarks/arkharness/previous/revisions.json
+!/benchmarks/arkharness/previous/libraries.csv
 **/__pycache__/
 *.local.py
 *.local.json
