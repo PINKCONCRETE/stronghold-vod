@@ -6,7 +6,7 @@
 
 **[ArkHarness 商店、装备和精锐识别对照](benchmarks/arkharness/hybrid/REPORT.md)** 同时报告上游、模型配合本地模板、联用奖励补丁，以及独立的 VOD 纯模板结果。[复现步骤](benchmarks/arkharness/HYBRID.md)包含公开样例、匿名统计、准确率、耗时和峰值内存。另有[免费奖励专项](benchmarks/arkharness/README.md)。
 
-源码版可以从本地素材补充[装备图标、干员皮肤与卡名字形](docs/ADAPTER.md#可选的商店素材)。使用下方 v0.3.0 发布包时还没有这组新参数。
+源码版可加载[本地素材](docs/ADAPTER.md#可选的商店素材)或 ArkHarness-static 商店索引，补读拖动标题并用[六帧动效复核精锐落点](docs/ELITE.md)。[模板覆盖和同输入回放](benchmarks/arkharness/ELITE.md)说明了可复现的检查及限制。下方 v0.3.0 发布包尚未包含这些参数。
 
 ## 安装并打开工作台
 

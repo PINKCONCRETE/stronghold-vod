@@ -91,6 +91,8 @@ def main():
         raise SystemExit("ID recheck failed")
     if args.taken and result["false_taken"]:
         raise SystemExit("An unchanged offer appeared to have been taken")
+    if result.get("weak_taken"):
+        raise SystemExit("An unreadable offer appeared to have been replaced")
 
 
 if __name__ == "__main__":

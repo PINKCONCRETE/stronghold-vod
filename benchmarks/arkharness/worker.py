@@ -40,9 +40,9 @@ def check_targets(reader, frame, level, slots, choices, *, taken=False):
     """Replay pre-click recognition only. Expected IDs come from the reader, never from labels."""
     from harness.screen.shop import RewardRecognition
 
-    def probe_slot(index, expected, *, after=False):
+    def probe_slot(index, expected, *, after=False, kind=None):
         probe = RewardRecognition(reader, index, expected_id=expected, expected_price=0,
-                                  reward_kind=slots[index]["kind"])
+                                  reward_kind=kind or slots[index]["kind"])
         # Discard recognition caches. No pipeline action or controller command is issued.
         fresh = type(frame)(frame.context, frame.image)
         if after:
@@ -66,6 +66,22 @@ def check_targets(reader, frame, level, slots, choices, *, taken=False):
             result["false_accept"] += int(probe_slot(i, other))
             if taken:
                 result["replaced"] += int(probe_slot(i, other, after=True))
+    if taken and choices:
+        # A known neighbor establishes the row. An unread target cannot prove a
+        # replacement even when the probe supplies a different expected ID.
+        neighbor = next((slots[i]["id"] for i in choices
+                         if slots[i].get("kind") == "chess" and slots[i].get("id")), None)
+        if neighbor:
+            evidence = getattr(frame, "shop_evidence", {}) or {}
+            for i, slot in enumerate(slots):
+                observed = evidence.get(str(i), {})
+                if (slot or observed.get("source") != "reward_template"
+                        or observed.get("reason") != "weak_match"):
+                    continue
+                result.setdefault("weak_targets", 0)
+                result.setdefault("weak_taken", 0)
+                result["weak_targets"] += 1
+                result["weak_taken"] += int(probe_slot(i, neighbor, after=True, kind="chess"))
     return result
 
 

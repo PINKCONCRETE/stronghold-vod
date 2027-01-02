@@ -1,5 +1,7 @@
 # ArkHarness 离线识别对照
 
+最新的[静态模板与精锐复核](ELITE.md)提供了固定版本的索引检查、公开商店样例、同格 ID 对照和录像扫描复现流程。合入 #136 后，运行时统一从静态包加载三个索引。下文按早期提交复现当时的本地建库行为。
+
 **互补识别**的[报告](hybrid/REPORT.md)和[复现步骤](HYBRID.md)覆盖上游、模型配合本地模板、联用独立奖励补丁三种配置，另含纯模板 VOD、装备、精锐小人和选项 ID 复核。
 
 ## 免费干员奖励专项
@@ -41,8 +43,9 @@
 ```sh
 python benchmarks/arkharness/report.py --check
 python benchmarks/arkharness/report.py benchmarks/arkharness/previous --check
-python -m unittest discover -s tests -p test_arkharness_benchmark.py
 ```
+
+可选的评分器测试用 `python -m unittest discover -s tests -p test_arkharness_benchmark.py`。需安装 NumPy，主题诊断测试还需要 OpenCV。
 
 - [counts.csv](results/counts.csv) 将相同的单帧计分结果归为一行。每列乘 `frames` 后求和。分母为 `correct + wrong + blank`。`weak` 和 `unresolved` 是留空的子集。`observed`、`portrait`、`title` 是通过门槛的视觉匹配，包含 ID 未绑定的情况。
 - [trials.csv](results/trials.csv) 每个独立进程一行。`ms` 是排序后的逐帧毫秒数，不保留原始顺序。`peak_mib`、`cold_ms`、`cpu_cores` 是该进程的测量值。

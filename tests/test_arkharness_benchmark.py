@@ -1,21 +1,189 @@
 """Regression checks for the public scorer and report. No ArkHarness installation needed."""
+import importlib.util
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 BENCH = Path(__file__).resolve().parents[1] / "benchmarks" / "arkharness"
 sys.path.insert(0, str(BENCH))
 try:
     import benchmark
     import burst
+    import elite_replay
     import hybrid
     import hybrid_report
     import recheck
+    import review_burst
+    import reward_subset
+    import static_shop
+    import template_coverage
     import report
+    if importlib.util.find_spec("cv2") is not None:
+        import theme_probe
+    else:
+        theme_probe = None
 finally:
     sys.path.pop(0)
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_reference_pairing_cannot_use_landing_to_break_ties(self):
+        step = dict(id="a", name="one", action="promote", basis="merge", applied=True, t_s=4.)
+        row = dict(game=1, round=2, source="film", steps=[step], landings=[dict(promotion="a", slot="h2")])
+        ref = {(2,): row}
+        candidate = dict(row, steps=[dict(step, t_s=4.4)], landings=[dict(promotion="a", slot="h5")])
+        result = elite_replay.alignment(ref, {(2,): candidate})
+        self.assertEqual(result["different_slot"], 1)
+        candidate["steps"].append(dict(step, id="b", t_s=4.1))
+        candidate["landings"].append(dict(promotion="b", slot="h2"))
+        result = elite_replay.alignment(ref, {(2,): candidate})
+        self.assertEqual((result["ambiguous_reference"], result["paired"], result["unmatched_candidate"]), (1, 0, 2))
+        with self.assertRaises(ValueError):
+            elite_replay.alignment(ref, {(2,): dict(candidate, source="other")})
+
+    def test_published_catalog_and_full_id_denominators(self):
+        data = json.loads((BENCH / "elite/measurements.json").read_text(encoding="utf8"))
+        art, field = data["coverage"], data["review"]
+        for scope in art["groups"].values():
+            self.assertEqual(scope["catalog"], scope["portraits"])
+            self.assertEqual(scope["catalog"], scope["usable_pose"])
+            self.assertLessEqual(scope["eligible"], scope["in_vocabulary"])
+        self.assertEqual(art["equipment"]["required"], art["equipment"]["covered"])
+        self.assertEqual(art["pose"]["usable"], art["pose"]["entries"])
+        source = art["source_views"]
+        self.assertEqual(source["front"] + source["back"] + source["additional_samples"], source["poses"])
+        self.assertEqual(source["poses"], art["pose"]["entries"])
+        for name in ("plain", "prior", "missing"):
+            counts = field["cases"][name]
+            for side in ("before", "after"):
+                classified = sum(counts[f"{side}_{label}"] for label in ("ok", "blank", "wrong"))
+                self.assertEqual(classified, field["frames"] - field["unmapped"])
+        for name in ("plain", "stale", "mismatch", "missing"):
+            self.assertEqual(field["cases"][name]["tracks_changed"], 0)
+        replay = data["reference"]
+        self.assertEqual(replay["board"] + replay["hand"], replay["promotions"])
+        self.assertEqual(replay["status_confirmed"], replay["confirmed_board"] + replay["confirmed_hand"])
+        self.assertEqual(sum(n for key, n in replay.items() if key.startswith("status_")), replay["promotions"])
+
+    def test_published_static_shop_totals_and_click_probes(self):
+        data = json.loads((BENCH / "elite/measurements.json").read_text(encoding="utf8"))
+        shops = data["shop"]
+        for row in shops.values():
+            self.assertEqual(row["frames"], row.get("paid", 0) + row.get("rewards", 0))
+            self.assertEqual(row["cards"], row["correct"] + row["blank"] + row["wrong"])
+            for total, category in [("correct", "ok"), ("wrong", "wrong"), ("blank", "blank")]:
+                self.assertEqual(row[total], sum(row.get(k + "_" + category, 0) for k in ("operator", "item")))
+        pc = [v for k, v in shops.items() if k != "mobile"]
+        for check in data["recheck"].values():
+            self.assertEqual(check["frames"], sum(r.get("rewards", 0) for r in pc))
+            self.assertEqual(check["choices"], check["matched"])
+            self.assertEqual(check["negatives"], check["replaced"])
+            self.assertEqual(check["false_taken"] + check["false_accept"] + check["weak_taken"], 0)
+        self.assertEqual(data["recheck"]["both"]["complete_rows"], sum(r.get("reward_whole", 0) for r in pc))
+        self.assertEqual(sum(data["themes"]["ui_samples"].values()), sum(r["frames"] for r in shops.values()))
+
+    def test_field_replay_rejects_stale_weights_and_mismatched_checkouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            left, right = Path(tmp) / "old", Path(tmp) / "updated"
+            for root in (left, right):
+                folder = root / "integrations/field-recognition"
+                folder.mkdir(parents=True)
+                for name in ("field_model.onnx", "field_gold.onnx", "field_meta.json"):
+                    (folder / name).write_bytes(name.encode())
+            hashes = review_burst.check_field_pair(left, right)
+            (right / "tools").mkdir()
+            (right / "tools/recognition.json").write_text(json.dumps({"files": hashes}), encoding="utf8")
+            self.assertEqual(review_burst.check_field_pair(left, right), hashes)
+            (left / "integrations/field-recognition/field_model.onnx").write_bytes(b"old")
+            with self.assertRaisesRegex(ValueError, "Mismatched field_model"):
+                review_burst.check_field_pair(left, right)
+            (right / "integrations/field-recognition/field_model.onnx").write_bytes(b"old")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                review_burst.check_field_pair(left, right)
+
+    @unittest.skipIf(theme_probe is None, "The theme diagnostic uses the VOD environment")
+    def test_theme_requires_two_aligned_buttons_and_a_distinct_winner(self):
+        def read(left=.86, right=.84, dy=2, other=.56):
+            return theme_probe.classify([((left + right) / 2, "A", 1., left, right, dy),
+                                         (other, "B", .82, other, other, 0),
+                                         ((left + right) / 2 - .01, "A", .91, left - .01, right - .01, 1)])["theme"]
+        self.assertEqual(read(), "A")
+        self.assertIsNone(read(.59, 1.0))
+        self.assertIsNone(read(.65, .65, other=.36))
+        self.assertIsNone(read(dy=7))
+        self.assertIsNone(read(other=.76))
+
+    def test_static_shop_separates_visible_names_reward_actions_and_false_paid_offers(self):
+        rows = [dict(group="paid", level=1, names=[None, "a", "b", "c"]),
+                dict(group="operator", level=1, names=["a", "b", "c"])]
+        paid = [dict(index=i, name=name, chosen=i == 2) for i, name in enumerate([None, "a", "x", "c"])]
+        free = [dict(index=i, name=name, chosen=True) for i, name in enumerate(["a", "b", None])]
+        data = static_shop.summarize(rows, [dict(cards=paid, phase=True, level=1),
+                                            dict(cards=free, phase=True, level=1)], {"b"})
+        self.assertEqual([data[k] for k in ("item_wrong", "item_ok", "empty_named", "empty")], [1, 1, 0, 1])
+        self.assertEqual([data[k] for k in ("cards", "correct", "wrong", "blank")], [6, 4, 1, 1])
+        self.assertEqual([data[k] for k in ("paid_offered", "paid_as_reward", "reward_whole")], [1, 1, 0])
+        with self.assertRaises(ValueError):
+            static_shop.summarize(rows, [])
+
+    def test_drop_reward_id_removes_every_source_and_the_correct_title_columns(self):
+        data = dict(version=np.array(1), portrait_labels=np.array(list("ABBC")),
+                    observed_labels=np.array(list("BCB")), title_labels=np.array(list("ABC")),
+                    titles=np.array([list("abbccc")]), widths=np.array([1, 2, 3]),
+                    observed=np.arange(3), portrait=np.arange(4), zero_cost=np.array([8]))
+        fewer = reward_subset.subset(data, ["B"])
+        self.assertEqual(fewer["titles"].tolist(), [list("accc")])
+        self.assertEqual(fewer["portrait"].tolist(), [0, 3])
+        self.assertEqual(fewer["observed"].tolist(), [1])
+        self.assertNotIn("zero_cost", fewer)
+        self.assertNotIn("titles", reward_subset.subset(data, ["B"], keep_titles=False))
+        for ids in (["D"], ["B", "C"]):
+            with self.assertRaises(ValueError):
+                reward_subset.subset(data, ids)
+
+    def test_unresolved_variants_are_counted_outside_full_id_metrics(self):
+        points = [dict(track="A", frame=i, name="op", tier=2, gold=True, region="bench", x=40, y=50, slot=2)
+                  for i in range(3)]
+        records = [dict(index=i, expected="a" if i < 2 else None, opposite="b" if i == 1 else None,
+                        plain=None, prior=None, oracle=None, mismatch=None, stale=None, missing=None)
+                   for i in range(3)]
+        result = review_burst.compare(points, records, [dict(v, prior="a") for v in records])
+        self.assertEqual(result["unmapped"], 1)
+        self.assertEqual(result["cases"]["prior"]["gained"], 2)
+        self.assertEqual(result["cases"]["prior"]["changed_unmapped"], 1)
+        self.assertEqual(result["cases"]["stale"]["before_blank"], 1)
+        self.assertEqual(result["cases"]["prior"]["tracks_changed"], 1)
+        with self.assertRaises(ValueError):
+            review_burst.compare(points, records, list(reversed(records)))
+
+    def test_static_coverage_keeps_shared_images_and_protected_classes_separate(self):
+        ids = ["a", "a", "b", "a", "c"]
+        result = template_coverage.patterns(ids, np.array([1, 3, 2, 2, 4]))
+        self.assertEqual(result, dict(entries=5, ids=3, unique=4, shared_by_multiple_ids=1))
+        model = dict(vocab=["", "A", "B"], summons=[], substitutes=["B"])
+        metrics = template_coverage.summary(dict(a="A", b="B", c="C"), set(ids), {"A", "B", "C"}, model)
+        self.assertEqual((metrics["portraits"], metrics["usable_pose"], metrics["eligible"]), (3, 3, 1))
+
+    def test_different_input_or_unsupported_landing_fails_pairing(self):
+        rounds = {(1,): dict(trace_key="t", initial={}, final={}, opening={})}
+        landing = dict(slot="h1", ref="a", name="A", t=2., basis="later")
+        old = dict(action="promote", track=dict(applied=True, basis="merge", landing=landing))
+        visual = dict(status="confirmed", top=[dict(slot="h1")])
+        new = dict(old, track=dict(old["track"], elite_visual=visual,
+                                   landing=dict(landing, t=1.8, basis="temporal_pose")))
+        left = rounds, {(1, "event"): old}
+        right = rounds, {(1, "event"): new}
+        score = elite_replay.compare(left, right)
+        self.assertEqual((score["earlier"], score["hand"], score["net_ms_earlier"]), (1, 1, 200))
+        with self.assertRaises(ValueError):
+            elite_replay.compare(left, ({(1,): dict(rounds[1,], trace_key="changed")}, right[1]))
+        visual["top"][0]["slot"] = "h0"
+        with self.assertRaises(ValueError):
+            elite_replay.compare(left, right)
 
 
 class ScoreTests(unittest.TestCase):

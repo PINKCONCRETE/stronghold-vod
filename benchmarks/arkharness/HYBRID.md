@@ -1,12 +1,14 @@
 # 复现商店与精锐识别对照
 
+本文固定初版互补分支。使用合入 #135 和 #136 的版本时，请按[新版复现步骤](ELITE.md)加载静态包。新版的 `.local/` 只暂存建库结果。
+
 [结果](hybrid/REPORT.md) · [匿名原始统计](hybrid/measurements.json) · [上一轮奖励专项与清单格式](README.md)
 
 从 stronghold-vod 源码根目录运行。汇总只包含计数、无顺序的耗时、进程统计和版本号。没有私有录播时可以重算每张表、检查两种商店入口和公开付费样例。重做准确率实验需要自行准备对应布局的图片、独立标签、模板与本地模型。原始 604 张 PC 画面没有分发。
 
 ## 1. 按发布时的分母重算
 
-只需 Python 3.11 或更新版本。去掉 `--check` 会更新本地报告。
+重算历史报告只需 Python 3.11 或更新版本。去掉 `--check` 会更新本地报告。下面第二条测试命令还需 NumPy，主题诊断测试需 OpenCV。
 
 ```sh
 python benchmarks/arkharness/hybrid_report.py --check

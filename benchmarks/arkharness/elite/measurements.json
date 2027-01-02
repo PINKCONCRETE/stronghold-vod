@@ -1,0 +1,350 @@
+{
+  "coverage": {
+    "controls": {
+      "reward": 9,
+      "shop": 12
+    },
+    "equipment": {
+      "covered": 70,
+      "golden_only": 5,
+      "indexed": 91,
+      "required": 70,
+      "with_non_golden_form": 65
+    },
+    "groups": {
+      "backup": {
+        "catalog": 73,
+        "eligible": 2,
+        "in_vocabulary": 14,
+        "portraits": 73,
+        "usable_pose": 73
+      },
+      "hidden": {
+        "catalog": 2,
+        "eligible": 2,
+        "in_vocabulary": 2,
+        "portraits": 2,
+        "usable_pose": 2
+      },
+      "regular": {
+        "catalog": 142,
+        "eligible": 142,
+        "in_vocabulary": 142,
+        "portraits": 142,
+        "usable_pose": 142
+      }
+    },
+    "observed": {
+      "labels": 147,
+      "samples": 300
+    },
+    "pose": {
+      "entries": 1372,
+      "lower": 53,
+      "names": 217,
+      "usable": 1372,
+      "usable_names": 217
+    },
+    "reward": {
+      "entries": 699,
+      "ids": 217,
+      "shared_by_multiple_ids": 1,
+      "unique": 695
+    },
+    "sha256": {
+      "pose": "b24df4e884a9f68e8a8d3753905a4f317283be5dbd8f5dca196e7fd8f85bc546",
+      "reward": "5923864e6317572309005b222e6101b435ec1acd0ee211280eeee797df13161b",
+      "shop": "82e1fdeee4c9327cb9353ac3da9c4da4d673fbb72ba02c71af59847474abe95e"
+    },
+    "shop": {
+      "entries": 699,
+      "ids": 217,
+      "shared_by_multiple_ids": 1,
+      "unique": 695
+    },
+    "source_views": {
+      "additional_samples": 391,
+      "back": 486,
+      "back_only": 0,
+      "front": 495,
+      "front_only": 9,
+      "looks": 495,
+      "poses": 1372
+    }
+  },
+  "recheck": {
+    "both": {
+      "checked": 1765,
+      "choices": 1765,
+      "complete_rows": 577,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 597,
+      "matched": 1765,
+      "negatives": 1763,
+      "other": 2,
+      "replaced": 1763,
+      "reward_index": true,
+      "templates": 1763,
+      "weak_taken": 0,
+      "weak_targets": 1
+    },
+    "reward_only": {
+      "checked": 1714,
+      "choices": 1714,
+      "complete_rows": 551,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 597,
+      "matched": 1714,
+      "negatives": 1711,
+      "replaced": 1711,
+      "reward_index": true,
+      "templates": 1714,
+      "weak_taken": 0,
+      "weak_targets": 35
+    }
+  },
+  "reference": {
+    "board": 74,
+    "confirmed_board": 71,
+    "confirmed_hand": 49,
+    "confirmed_on_retry": 8,
+    "games": 9,
+    "hand": 49,
+    "promotions": 123,
+    "rounds": 135,
+    "status_close": 1,
+    "status_confirmed": 120,
+    "status_weak": 2
+  },
+  "review": {
+    "cases": {
+      "mismatch": {
+        "after_blank": 482,
+        "after_ok": 382,
+        "after_wrong": 8,
+        "before_blank": 482,
+        "before_ok": 382,
+        "before_wrong": 8,
+        "tracks_changed": 0
+      },
+      "missing": {
+        "after_blank": 149,
+        "after_ok": 715,
+        "after_wrong": 8,
+        "before_blank": 149,
+        "before_ok": 715,
+        "before_wrong": 8,
+        "tracks_changed": 0
+      },
+      "oracle": {
+        "after_blank": 137,
+        "after_ok": 729,
+        "after_wrong": 6,
+        "before_blank": 151,
+        "before_ok": 715,
+        "before_wrong": 6,
+        "bench": 4,
+        "board": 10,
+        "changed": 14,
+        "gained": 14,
+        "tracks_changed": 7
+      },
+      "plain": {
+        "after_blank": 167,
+        "after_ok": 697,
+        "after_wrong": 8,
+        "before_blank": 167,
+        "before_ok": 697,
+        "before_wrong": 8,
+        "tracks_changed": 0
+      },
+      "prior": {
+        "after_blank": 152,
+        "after_ok": 712,
+        "after_wrong": 8,
+        "before_blank": 158,
+        "before_ok": 706,
+        "before_wrong": 8,
+        "bench": 2,
+        "board": 4,
+        "changed": 6,
+        "gained": 6,
+        "tracks_changed": 3
+      },
+      "stale": {
+        "after_blank": 500,
+        "after_ok": 364,
+        "after_wrong": 8,
+        "before_blank": 500,
+        "before_ok": 364,
+        "before_wrong": 8,
+        "tracks_changed": 0
+      }
+    },
+    "field_sha256": {
+      "field_gold.onnx": "52fb17709dea7aa134816923e3af48af67649a498685f843462e7c2a0d7553d1",
+      "field_meta.json": "08e1fb2b3bbeafe1ff32fa19b3e06063ad503ba530cfb582aab6db9d91b1985f",
+      "field_model.onnx": "81986f5b5ad37336827ff411c36e6bee6c15732fbbd71b0c402e5a6ccab73962"
+    },
+    "frames": 887,
+    "tracks": 227,
+    "unmapped": 15
+  },
+  "revisions": {
+    "arkharness": "36257fab3590a0840e9a01d17dcbbd1616fa460b",
+    "review_before": "45dd60b4c98429c8571eb56949bd8ee5922361cd",
+    "reward": "8b2a97051ace52b923d4a1af187e198a06b50e59",
+    "static": "bb054cc8745c02fbf9f64e002f2c989a894162a2",
+    "vod_before": "ec02e1e2590b2728fc6e90b2f5fc7f3e5f3f715b",
+    "vod_elite": "c46766fdda3a86ccaddf71d1e91e8e75e8a79f08",
+    "vod_shop": "91374123a37ea173df701291d3d3b0608a4cdcd3"
+  },
+  "shop": {
+    "additional_free": {
+      "all_names": 57,
+      "blank": 4,
+      "cards": 177,
+      "correct": 173,
+      "frames": 59,
+      "item_ok": 3,
+      "level": 58,
+      "operator_blank": 4,
+      "operator_ok": 170,
+      "reward_phase": 58,
+      "reward_whole": 57,
+      "rewards": 59,
+      "wrong": 0
+    },
+    "additional_paid": {
+      "all_names": 70,
+      "blank": 1,
+      "cards": 356,
+      "correct": 355,
+      "empty": 29,
+      "empty_named": 0,
+      "empty_unobserved": 0,
+      "frames": 71,
+      "item_ok": 65,
+      "level": 71,
+      "operator_blank": 1,
+      "operator_ok": 290,
+      "paid": 71,
+      "paid_as_reward": 0,
+      "paid_offered": 0,
+      "wrong": 0
+    },
+    "main": {
+      "all_names": 584,
+      "blank": 29,
+      "cards": 1941,
+      "correct": 1912,
+      "empty": 28,
+      "empty_named": 0,
+      "empty_unobserved": 0,
+      "frames": 604,
+      "item_blank": 2,
+      "item_ok": 93,
+      "level": 602,
+      "operator_blank": 27,
+      "operator_ok": 1819,
+      "paid": 66,
+      "paid_as_reward": 0,
+      "paid_offered": 0,
+      "reward_phase": 538,
+      "reward_whole": 520,
+      "rewards": 538,
+      "wrong": 0
+    },
+    "mobile": {
+      "all_names": 2,
+      "blank": 0,
+      "cards": 9,
+      "correct": 9,
+      "frames": 2,
+      "item_ok": 1,
+      "level": 2,
+      "operator_ok": 8,
+      "paid": 1,
+      "paid_as_reward": 0,
+      "paid_offered": 0,
+      "reward_phase": 1,
+      "reward_whole": 1,
+      "rewards": 1,
+      "wrong": 0
+    }
+  },
+  "themes": {
+    "long_recordings": {
+      "abstained": 2,
+      "ac_s_closur": 45
+    },
+    "negative": {
+      "abstained": 135
+    },
+    "ui_samples": {
+      "abstained": 53,
+      "ac_n_initial": 2,
+      "ac_s_closur": 681
+    }
+  },
+  "weak": {
+    "new_all": {
+      "checked": 3,
+      "choices": 3,
+      "complete_rows": 1,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 1,
+      "matched": 3,
+      "negatives": 3,
+      "other": 3,
+      "replaced": 3,
+      "reward_index": true
+    },
+    "new_one": {
+      "checked": 2,
+      "choices": 2,
+      "complete_rows": 0,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 1,
+      "matched": 2,
+      "negatives": 2,
+      "replaced": 2,
+      "reward_index": true,
+      "templates": 2,
+      "weak_taken": 0,
+      "weak_targets": 1
+    },
+    "old_all": {
+      "checked": 3,
+      "choices": 3,
+      "complete_rows": 1,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 1,
+      "matched": 3,
+      "negatives": 3,
+      "other": 3,
+      "replaced": 3,
+      "reward_index": true
+    },
+    "old_one": {
+      "checked": 2,
+      "choices": 2,
+      "complete_rows": 0,
+      "false_accept": 0,
+      "false_taken": 0,
+      "frames": 1,
+      "matched": 2,
+      "negatives": 2,
+      "replaced": 2,
+      "reward_index": true,
+      "templates": 2,
+      "weak_taken": 1,
+      "weak_targets": 1
+    }
+  }
+}
