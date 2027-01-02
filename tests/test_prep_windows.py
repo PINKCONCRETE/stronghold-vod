@@ -55,15 +55,16 @@ class MeasuredShopTests(unittest.TestCase):
             list(plan(self.jobs, [self.job], [self.board]))
 
     def test_only_the_scanner_receives_the_adjusted_job(self):
-        def fake_scan(jobs, *args, shop_font):
+        def fake_scan(jobs, *args, shop_font, shop_art):
             self.assertEqual(jobs[0]["end"], 18.)
             self.assertEqual(shop_font, self.root/"test.ttf")
+            self.assertEqual(shop_art, self.root/"data"/"version")
             return [dict(game=7, round=1, key=self.key(jobs[0], "shop"),
                          profile="shop", source="a", frames=0)]
         jsonl(self.root/"boards.jsonl", [self.board])
         with patch("vodpipe.scan.scan", fake_scan):
             result = scan(self.jobs, [self.job], self.root, self.root, None, 10, False, {}, None, None,
-                          shop_font=self.root/"test.ttf")
+                          shop_font=self.root/"test.ttf", shop_art=self.root/"data"/"version")
         self.assertEqual(records(self.root/"windows.jsonl"), result)
         self.assertEqual(source_for(result[0], self.job), self.clip)
         self.assertEqual(result[0]["through"]["board"], self.board["key"])

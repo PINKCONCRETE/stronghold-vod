@@ -114,6 +114,13 @@ def _entry(q, row, intents, gear, all_events, motion=None):
                 "reason", "options", "parent", "kind_of_card", "before", "after", "panel",
                 "screen_slot", "screen_names", "band_id") if k in q}
     projection = intents.get(q["id"])
+    if row.get("drag_names"):
+        from .prep_drag_names import describe
+        title = describe(q, row["drag_names"])
+        if title:
+            observed["drag_name"] = title
+            add("拖动标题 · 首帧", title["first"])
+            add("拖动标题 · 末帧", title["last"])
     if "drag_start" in proof and row.get("panel_reads"):
         panel = [v for v in row["panel_reads"] if proof["drag_start"] <= v["t"] <= q["t_s"]]
         if panel:

@@ -163,7 +163,7 @@ def _read(root, row, events, profile):
 
 
 def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
-            game=None, shop=None, ocr=True, dense=False, shop_font=None):
+            game=None, shop=None, ocr=True, dense=False, shop_font=None, shop_art=None, panel_font=None, repair=True):
     """Run between the unmodified preparation pass and the optional gear and motion passes."""
     root, folder = Path(out), Path(folder)
     dest = root if game is None else root/"prep"/f"game-{game}"
@@ -176,8 +176,11 @@ def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
     for q in records(shop/"candidates.jsonl"):
         groups[pair(q)].append(q)
     bank = Library(controls, settings)
-    engine = Studio(studio, ocr=ocr, shop_font=shop_font)
+    engine = Studio(studio, ocr=ocr, shop_font=shop_font, shop_art=shop_art)
     engine.labels = bank.labels
+    if panel_font:
+        from . import prep_drag_names
+        glyphs = prep_drag_names.Glyphs(engine.names, panel_font)
     kinds = {k: "item" if value else "chess" for k, value in engine.names.items()}
     reader = PrepReader(bank, engine, folder, read_cues(cues) if cues else None)
     profile = identity(bank, engine, folder, cues, dense)
@@ -185,6 +188,16 @@ def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
     total = Counter()
     cap = current = None
     version = digest(__file__)
+
+    def get_cap():
+        nonlocal cap, current
+        path = source_for(boards[key], tasks[key])
+        if path != current:
+            if cap is not None:
+                cap.release()
+            cap, current = video(path), path
+        return cap
+
     try:
         for j, row in enumerate(traces):
             key = pair(row)
@@ -193,39 +206,40 @@ def recover(jobs, out, studio, folder, controls, settings, cues, chess, *,
                     or row["board_key"] != boards[key]["key"] or game is not None and g != game):
                 raise ValueError("Mismatched base trace")
             data = _read(root, row, groups[key], profile)
-            stamps = [t for span in plan(data["rows"]) for t in span]
-            if not stamps:
-                continue
+            stamps = [t for span in plan(data["rows"]) for t in span] if repair else []
             tag = field_id([version, profile, row["key"], stamps])
             file = root/"panel_cache"/(tag+".json")
-            if file.exists():
+            if not stamps:
+                hits = []
+            elif file.exists():
                 cached = json.loads(load(file))
                 hits = cached["hits"]
                 if cached["key"] != tag or cached["digest"] != field_id(hits):
                     raise ValueError("Invalid panel repair cache")
             else:
-                path = source_for(boards[key], tasks[key])
-                if path != current:
-                    if cap is not None:
-                        cap.release()
-                    cap, current = video(path), path
-                hits = observe(cap, reader, stamps)
+                hits = observe(get_cap(), reader, stamps)
                 save(file, json.dumps(dict(key=tag, hits=hits, digest=field_id(hits)),
                                       allow_nan=False, ensure_ascii=False, separators=(",", ":")))
-            if not hits:
-                continue
-            corrected = restore(data, hits)
+            corrected = restore(data, hits) if hits else data
             recovered = [r for r in corrected["rows"] if r.get("panel_scores")]
-            if not recovered:
+            labels = (prep_drag_names.collect(root, profile, row, corrected, glyphs, engine.names, get_cap)
+                      if panel_font else [])
+            if labels:
+                corrected = prep_drag_names.restore(corrected, labels, engine.names)
+            if not recovered and not labels:
                 continue
             offers = records(shop/"cache"/(valid_id(row["shop_key"])+".jsonl"))
             revised = trace(screened[key], screened.get((g, n-1)), groups[key], offers, corrected,
                             kinds, limits, row["reprise"])
-            revised["panel_reads"] = recovered
+            if recovered:
+                revised["panel_reads"] = recovered
+            if labels:
+                revised["drag_names"] = labels
+                total.update(named_drags=len(labels))
             revised["key"] = field_id({k: v for k, v in revised.items() if k != "key"})
             traces[j] = revised
             total.update(rounds=1, recovered_frames=len(recovered))
-            print(f"G{g:02} R{n:02} recovered {len(recovered)} drag panel frames", flush=True)
+            print(f"G{g:02} R{n:02} recovered {len(recovered)} panel frames, {len(labels)} drag names", flush=True)
     finally:
         if cap is not None:
             cap.release()

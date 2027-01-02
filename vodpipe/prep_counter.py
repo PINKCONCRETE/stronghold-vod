@@ -145,10 +145,10 @@ def observe(q, row, planned, get_cap, studio, bank=None):
 
 
 class Reader:
-    def __init__(self, shop, studio, controls, folder, *, ocr=True, cards=None, shop_font=None):
+    def __init__(self, shop, studio, controls, folder, *, ocr=True, cards=None, shop_font=None, shop_art=None):
         self.shop, self.folder = Path(shop), Path(folder)
         self.windows = index(records(self.shop/"windows.jsonl"))
-        self.studio = Studio(studio, ocr=ocr, shop_font=shop_font) if studio else None
+        self.studio = Studio(studio, ocr=ocr, shop_font=shop_font, shop_art=shop_art) if studio else None
         if self.studio:
             self.studio.labels = controls.labels
             if any(v["name"] not in self.studio.names for v in controls.labels.rows.values()):

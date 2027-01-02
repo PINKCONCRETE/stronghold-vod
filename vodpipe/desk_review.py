@@ -172,6 +172,8 @@ class Batch:
                   "credit_visible": "可见免费标记，待核对扣费"}
         if roll.get("status") in states:
             facts.append(["商店复查", states[roll["status"]]])
+        if header := track.get("drag_name"):
+            facts.append(["拖动标题", f'{header["name"]} · {header["frames"]} 帧，最小分差 {header["margin"]:.3f}'])
         visual = track.get("elite_visual")
         if visual:
             effects = {"confirmed": "六帧动效与实例落点一致", "weak": "动效弱", "close": "候选分差小",

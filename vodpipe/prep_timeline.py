@@ -152,6 +152,8 @@ def timeline(data):
                 rel["button_check"] = q["button_check"]
             if q.get("panel_check"):
                 rel["panel_check"] = q["panel_check"]
+            if q.get("drag_name"):
+                rel["drag_name"] = q["drag_name"]
             if q.get("roll"):
                 rel["roll"] = q["roll"]
             if q.get("cashout"):

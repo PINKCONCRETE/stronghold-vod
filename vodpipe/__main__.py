@@ -92,6 +92,7 @@ def main():
     prep.add_argument("--templates-only",action="store_true",help="不调用本地文字识别")
     prep.add_argument("--dense",action="store_true",help="移动后增加棋盘外形复查")
     prep.add_argument("--repair-drags",action="store_true",help="补查冰蓝地图上疑似观战遮挡的拖动")
+    prep.add_argument("--panel-font",type=Path,help="在推导动作前用本地中文字体复核未读出的拖动标题")
     prep.add_argument("--moves",action="store_true",help="用小人模板复查疑难移动和同费交换，需要 --cues")
     icons=command("prep-item-icons","从已跟踪的物品构建本地图标库，按录播来源隔离核对","jobs","out")
     icons.add_argument("--games",type=int,nargs="+",required=True,help="提取模板的已扫描局号")
@@ -132,6 +133,7 @@ def main():
     book.add_argument("--templates-only",action="store_true",help="复查商品时禁用本地文字识别")
     for reader in (scan, prep, book):
         reader.add_argument("--shop-font",type=Path,help="可选，用本地中文字体生成商店卡名字形模板")
+        reader.add_argument("--shop-art",type=Path,help="可选，使用 ArkHarness-static 的 data/<版本> 目录及配套商店美术索引")
     book.add_argument("--recheck",action="store_true",help="回看准备键遮挡和奖励面板后的精锐落点，需要 --shop 和 --studio")
     book.add_argument("--dense",action="store_true",help="配合 --recheck 读取原先带 --dense 的整备缓存")
     command("audit","和工作台已有人工动作只读比对","game","jobs","root","out")
@@ -190,6 +192,7 @@ def main():
                           a.chess,a.items,batch=a.batch,gear=bool(a.items),pointer=a.pointer,panels=a.panels,
                           shop=a.shop,studio=a.studio,ocr=not a.templates_only,recheck=a.recheck,dense=a.dense,
                           cards=a.cards,backups=a.backups,tokens=a.tokens,panel_font=a.panel_font,shop_font=a.shop_font,
+                          shop_art=a.shop_art,
                           item_icons=a.item_icons,item_sources=a.item_sources,
                           source_badges=a.source_badges,source_coins=a.source_coins,elite_templates=a.elite_templates))
         return
@@ -219,11 +222,12 @@ def main():
         jobs=records(a.jobs)
         verify_batch(a.out,a.shop or a.out,a.game)
         print(scan_prep(jobs,a.out,a.studio,a.board,a.controls,a.settings,a.cues,a.chess,
-                        game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font))
-        if a.repair_drags:
+                        game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font,shop_art=a.shop_art))
+        if a.repair_drags or a.panel_font:
             from .prep_drag_repair import recover
             print(recover(jobs,a.out,a.studio,a.board,a.controls,a.settings,a.cues,a.chess,
-                          game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font))
+                          game=a.game,shop=a.shop,ocr=not a.templates_only,dense=a.dense,shop_font=a.shop_font,
+                          panel_font=a.panel_font,repair=a.repair_drags,shop_art=a.shop_art))
         if a.gear:
             from .prep_gear import scan as scan_items
             print(scan_items(jobs,a.out,a.studio,a.gear,game=a.game,ocr=not a.templates_only,
@@ -351,9 +355,10 @@ def main():
         if a.through_openings:
             from .prep_windows import scan as scan_through
             scan_through(jobs,selected,a.through_openings,a.out,a.studio,a.hz,
-                         not a.templates_only,roi,a.controls,a.settings,shop_font=a.shop_font)
+                         not a.templates_only,roi,a.controls,a.settings,shop_font=a.shop_font,shop_art=a.shop_art)
         else:
-            run_scan(selected,a.studio,a.out,a.hz,not a.templates_only,roi,a.controls,a.settings,shop_font=a.shop_font)
+            run_scan(selected,a.studio,a.out,a.hz,not a.templates_only,roi,a.controls,a.settings,
+                     shop_font=a.shop_font,shop_art=a.shop_art)
         save(a.out/"profile.json",json.dumps(roi))
         work=assemble(a.out)
         print(Counter(x["action"] for x in work))

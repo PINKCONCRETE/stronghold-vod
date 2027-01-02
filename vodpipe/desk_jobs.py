@@ -17,6 +17,7 @@ from .board_scan import bounded_jobs
 from .desk_review import Conflict, plain
 from .io import jsonl, load, records, save, valid_id
 from .scan import check_jobs
+from .shop_static import art_files
 from .templates import Library, SCHEMA
 from .vision import ROI, config
 
@@ -26,7 +27,7 @@ ASSETS = {
     "cues": ("费用与出售", ""), "gear": ("装备指针", ""), "band": ("策略选择", ""),
     "drafts": ("选择面板", ""), "font": ("标题字体", ""), "icons": ("物品图标", ""),
     "badges": ("盟约徽标", ""), "coins": ("面额模板", ""), "cards": ("补充卡面", ""),
-    "elite": ("精锐跨帧模板", "")
+    "elite": ("精锐跨帧模板", ""), "shopArt": ("ArkHarness 商店美术", "")
 }
 OPTIONS = ("templatesOnly", "compensate", "dense", "moves", "repair", "gear", "recheck",
            "itemSources", "choices", "through", "boardCoordinates")
@@ -64,7 +65,11 @@ class Presets:
             value = paths.get(key)
             if value:
                 p = Path(value).resolve()
-                if (p / test if test else p).is_file():
+                try:
+                    files = art_files(p) if key == "shopArt" else (p / test if test else p,)
+                except ValueError:
+                    files = ()
+                if files and all(f.is_file() for f in files):
                     self.paths[key] = p
             self.assets.append(dict(key=key, name=title, ready=key in self.paths,
                                     path=str(value or "")))
@@ -147,6 +152,8 @@ class Presets:
         studio = ["--studio", paths["studio"]]
         pure = ["--templates-only"] if p["templatesOnly"] else []
         titles = ["--shop-font", paths["font"]] if self.has("font") else []
+        if self.has("shopArt"):
+            titles.extend(["--shop-art", paths["shopArt"]])
         bank = ["--controls", paths["controls"], "--settings", folder/"settings.json"] if self.bank else []
         board = ["--board", paths["board"]] if mode != "shop" else []
         cmd = ["scan", *args, "--all", "--rounds", "all", *studio, *pure, *bank, *board,
@@ -162,6 +169,8 @@ class Presets:
             scope = args + ["--game", game]
             base = scope + studio + board + pure + bank + titles + ["--cues", paths["cues"], "--chess", paths["chess"]]
             trace = ["prep-trace", *base]
+            if pure and self.has("font"):
+                trace.extend(["--panel-font", paths["font"]])
             ledger = ["prep-ledger", *base, "--shop", folder]
             if self.has("elite"):
                 ledger.extend(["--elite-templates", paths["elite"]])

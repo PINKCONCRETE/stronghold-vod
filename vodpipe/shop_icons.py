@@ -27,12 +27,23 @@ class ShopIcons:
         return self.names.get(hit[0]) if hit else None
 
 
-def from_catalog(records, manifest, resource, vocabulary):
-    """Keep unmapped visual competitors, resolve only unique active equipment names."""
+def equipment_names(records, vocabulary):
     candidates = defaultdict(set)
     for row in records.values():
-        if isinstance(row, dict) and not row.get("isGolden") and row.get("iconId") and row.get("name"):
-            candidates[row["iconId"]].add(row["name"])
+        if not isinstance(row, dict) or not row.get("iconId") or not row.get("name"):
+            continue
+        # Some standalone items are golden even in their only base form.
+        # Resolve the displayed name, without inferring a purchase or a merge.
+        if row.get("isGolden") and (not row.get("id") or row.get("baseId") != row["id"] or row.get("goldenId")):
+            continue
+        candidates[row["iconId"]].add(row["name"])
+    return {key: name for key, names in candidates.items() if len(names) == 1
+            for name in names if vocabulary.get(name) is True}
+
+
+def from_catalog(records, manifest, resource, vocabulary):
+    """Keep unmapped visual competitors, resolve only unique active equipment names."""
+    active = equipment_names(records, vocabulary)
     labels, samples, names = [], [], {}
     for key, url in sorted(manifest.items()):
         if not isinstance(url, str) or not url.lower().endswith(".png"):
@@ -46,10 +57,8 @@ def from_catalog(records, manifest, resource, vocabulary):
             continue
         labels.append(key)
         samples.append(item_icons.sample_icon(image))
-        if len(candidates[key]) == 1:
-            name = next(iter(candidates[key]))
-            if vocabulary.get(name) is True:
-                names[key] = name
+        if key in active:
+            names[key] = active[key]
     if len(names) < 2:
         return None
     return ShopIcons(labels, np.stack(samples), names)

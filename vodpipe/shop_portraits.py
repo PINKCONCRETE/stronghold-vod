@@ -1,6 +1,7 @@
 """Local skin portraits for shop slots not covered by the observed-card index."""
 
 from functools import cached_property
+import hashlib
 import importlib
 from pathlib import Path
 
@@ -52,6 +53,14 @@ class ShopPortraits:
         self.entries = entries
         self.identity = field_id([load(__file__), [(name, path.name, path.stat().st_size, path.stat().st_mtime_ns)
                                                   for name, path in entries]])
+
+    @classmethod
+    def from_samples(cls, names, pixels):
+        """Use the same registered BGR grid as local 180 × 360 art."""
+        bank = cls([])
+        bank.identity = field_id([load(__file__), names, hashlib.sha256(pixels.tobytes()).hexdigest()])
+        bank.bank = np.asarray(names), features(pixels), edges(pixels)
+        return bank
 
     @cached_property
     def bank(self):

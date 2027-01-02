@@ -897,9 +897,9 @@ def stats(rows):
 def scan(jobs, out, game, board, controls, settings, cues, chess, items, *, batch=False, gear=False, pointer=None,
          panels=False, shop=None, studio=None, ocr=True, recheck=False, dense=False, cards=None, backups=None,
          tokens=None, panel_font=None, item_icons=None, item_sources=False, source_badges=None, source_coins=None,
-         shop_font=None, elite_templates=None):
-    if shop_font and not (studio and shop):
-        raise ValueError("Shop title templates require --studio and --shop")
+         shop_font=None, shop_art=None, elite_templates=None):
+    if (shop_font or shop_art) and not (studio and shop):
+        raise ValueError("Shop templates require --studio and --shop")
     if (source_badges or source_coins) and not item_sources:
         raise ValueError("Source templates require --item-sources")
     if item_sources and not (gear and items and chess and pointer and recheck):
@@ -937,7 +937,8 @@ def scan(jobs, out, game, board, controls, settings, cues, chess, items, *, batc
     receipts = {}
     if shop:
         from .prep_counter import Reader
-        counter = Reader(shop, studio, ui.bank, root/"receipt_cache", ocr=ocr, cards=cards, shop_font=shop_font)
+        counter = Reader(shop, studio, ui.bank, root/"receipt_cache", ocr=ocr, cards=cards,
+                         shop_font=shop_font, shop_art=shop_art)
     bank = read_cues(cues)
     ranks = bank["ranks"]
     sight = prep_contacts.profile(ui, board, cues)

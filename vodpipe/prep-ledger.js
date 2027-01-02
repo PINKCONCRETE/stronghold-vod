@@ -620,6 +620,7 @@ tracker=(()=>{
   if(q.additional==="sale_before_shop")msg.push("购买前先售出一张手牌，已核对出售框、指针和收入");
   if(q.sale_continuation)msg.push("上一笔到账与下一张卡的出售框重合。保留观察，不另计出售");
   if(q.panel_check)msg.push("蓝色地形补查 "+q.panel_check.frames+" 帧，详情框与拖动区域同时可见");
+  if(q.drag_name)msg.push("拖动标题 "+q.drag_name.name+" · "+q.drag_name.frames+" 帧，最小分差 "+q.drag_name.margin.toFixed(3));
   if(q.additional==="quick_sale")msg.push("补查出售框 "+q.proof.panels.length+" 帧，余额 "+q.proof.old_gold+" → "+q.proof.gold,
     q.proof.quick.reward?"新领到的奖励和离场格为同一实例":"按两帧小人模板确认");
   if(t.evidence?.shared)msg.push("与前一次落地共用一帧");

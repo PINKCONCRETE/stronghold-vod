@@ -60,7 +60,7 @@ def observe(cap, job, board, window, reader, model, shop, dense):
 
 
 def scan(jobs, out, studio, folder, controls, settings, cues, chess, *,
-         game=None, shop=None, ocr=True, dense=False, shop_font=None):
+         game=None, shop=None, ocr=True, dense=False, shop_font=None, shop_art=None):
     out, folder = Path(out), Path(folder)
     shop = Path(shop) if shop else out
     original = index(jobs)
@@ -82,7 +82,7 @@ def scan(jobs, out, studio, folder, controls, settings, cues, chess, *,
         raise ValueError("No matching preparation, shop and board batch")
     limits = counts(chess)
     bank = Library(controls, settings)
-    engine = Studio(studio, ocr=ocr, shop_font=shop_font)
+    engine = Studio(studio, ocr=ocr, shop_font=shop_font, shop_art=shop_art)
     engine.labels = bank.labels
     kinds = {k: "item" if v else "chess" for k, v in engine.names.items()}
     reader = PrepReader(bank, engine, folder, read_cues(cues) if cues else None)

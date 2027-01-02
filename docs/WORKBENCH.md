@@ -54,7 +54,10 @@ python -m vodpipe workbench --workspace local/workbench --config local/workbench
     "cues":"local/kits/cues.npz",
     "gear":"local/kits/gear.npz",
     "drafts":"local/kits/drafts.npz",
-    "band":"local/kits/band.npz"
+    "band":"local/kits/band.npz",
+    "font":"local/fonts/labels.ttf",
+    "shopArt":"local/static/data/act3autochess-v3_1_2",
+    "elite":"local/kits/elite.npz"
   }
 }
 ```
@@ -62,6 +65,8 @@ python -m vodpipe workbench --workspace local/workbench --config local/workbench
 清单和批次各自使用唯一编号，只含字母、数字、下划线或连字符。批次的 `source` 指向清单编号。`snapshots` 可省略。整备批次还可提供 `itemNotes`，读取本机 JSONL 中相同局、回合和事件编号的历史物品备注。只显示 `original.reviewed` 为真的 `original.note` 和 `original.verdict` 作为线索，仍需在工作台明确作出决定。
 
 ### 扫描范围和资源
+
+源码版可以接入[商店美术和精锐动效](ELITE.md)。`shopArt` 使用 ArkHarness-static 的版本目录和同一仓库下的商店索引。配置 `font` 并开启纯模板扫描时，完整整备追踪会在判定动作前补读拖动标题。`elite` 指向用自己的标注建好的跨帧模板。启用后可在动作复核页查看动效与实例落点是否一致。三个字段均可省略。
 
 | 范围 | 本地资源 | 结果 |
 | --- | --- | --- |

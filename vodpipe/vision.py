@@ -115,7 +115,7 @@ class Studio:
     skin_cards = None
     title_cards = None
 
-    def __init__(self,root,ocr=True,*,shop_font=None):
+    def __init__(self,root,ocr=True,*,shop_font=None,shop_art=None):
         self.root=Path(root).resolve()
         module=self.root/"studio_frame.py"
         if not module.is_file():
@@ -126,8 +126,12 @@ class Studio:
             raise RuntimeError("Wrong reader module in sys.path")
         self.ocr=ocr
         self.names=self.sf.dictionary()
-        self.item_cards=load_shop_icons(self.root, self.names)
-        self.skin_cards=load_shop_portraits(self.root, self.names)
+        if shop_art:
+            from .shop_static import load_art
+            self.item_cards,self.skin_cards=load_art(shop_art,self.names)
+        else:
+            self.item_cards=load_shop_icons(self.root, self.names)
+            self.skin_cards=load_shop_portraits(self.root, self.names)
         self.title_cards=ShopTitles(shop_font, self.names) if shop_font else None
         with np.load(self.root/"cache/hud/templates.npz",allow_pickle=False) as z:
             self.level,self.free=z["level"],z["free"]

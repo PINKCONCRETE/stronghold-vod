@@ -41,6 +41,9 @@ class Recheck:
             raw = restore(raw, row["panel_reads"])
             if [v for v in raw["rows"] if v.get("panel_scores")] != row["panel_reads"]:
                 raise ValueError("Isolated or unsorted panel patch")
+        if row.get("drag_names"):
+            from .prep_drag_names import restore
+            raw = restore(raw, row["drag_names"], self.counter.studio.names)
         return raw
 
     def read(self, row, views, get_cap, get_model, receipts, limits, late=None, gear=None, initial=None):
