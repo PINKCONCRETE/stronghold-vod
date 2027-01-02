@@ -389,6 +389,7 @@ def attach(timeline, row, ledger, gear, previous, previous_row, sources):
     landings = ledger.get("receipt_slots", {})
     views = {k: s["evidence"] for k, s in steps.items()}
     events = _ordered(prep_receipt_slots.apply(updated, ledger.get("receipts", {}), views, landings))
+    promoted = {v["promotion"]: v for v in ledger["landings"]}
     if len(events) != len(ledger["steps"]):
         raise ValueError("Ledger step count does not match the trace")
     from . import prep_source_context
@@ -576,6 +577,23 @@ def attach(timeline, row, ledger, gear, previous, previous_row, sources):
             entry["evidence"].extend(prep_stationary.validate(event, step, lower, limit))
         motion, headings = prep_chevron.validate(event, row, step, limit)
         entry["evidence"].extend(headings)
+        landing = promoted.get(event["id"])
+        if landing and landing.get("basis") == "temporal_pose" and (event in extra or "elite_visual" not in step):
+            raise ValueError("Early promotion landing without independent evidence")
+        if "elite_visual" in step:
+            from . import prep_elite
+            if (len(step.get("sources", ())) != event["proof"].get("required")
+                    or not step["sources"] or step["sources"][-1].get("cause") != event["proof"].get("cause")):
+                raise ValueError("Promotion effect refers to different copies")
+            visual = step["elite_visual"]
+            contacts = ledger.get("token_contacts", ())
+            start, stop = prep_elite.interval(row, events, i, contacts)
+            prep_elite.validate(step, visual, landing, start, stop, prep_elite.shifts(row, events, i, contacts))
+            hits = [p for p in visual.get("offsets", []) if p["start"] in visual["support"]]
+            shown = hits[0] if hits else visual
+            entry["evidence"].extend([f"精锐动效 · {n}", t] for n, t in enumerate(shown["times"], 1))
+            if hits:
+                entry["evidence"].append(["精锐动效 · 错时复查", hits[-1]["times"][-1]])
         if "title_hint" in step:
             from . import prep_drag_title
             entry["evidence"].extend(prep_drag_title.check_hint(event, step))

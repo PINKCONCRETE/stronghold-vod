@@ -104,7 +104,12 @@ def main():
     show_icons.add_argument("--items",type=Path,required=True,help="对应版本 items.json")
     show_icons.add_argument("--bank",type=Path,required=True,help="prep-item-icons 生成的本地模板库")
     show_icons.add_argument("--page",type=Path,required=True,help="写入独立的本地图标复核 HTML")
+    elite=command("prep-elite-templates","用已核对的合成与普通入手片段生成本地跨帧模板","jobs")
+    elite.add_argument("--labels",type=Path,required=True,help="逐行标注 game、round、t_s、kind、slot 的 JSONL")
+    elite.add_argument("--cues",type=Path,required=True,help="整备费用牌及出售按钮 NPZ")
+    elite.add_argument("--bank",type=Path,required=True,help="输出本地精锐动效模板 NPZ")
     book=command("prep-ledger","按实例跟踪干员与物品，检查朝向、换位、出售和自动晋升","jobs","out","game")
+    book.add_argument("--elite-templates",type=Path,help="可选，实际合成时复查六帧精锐动效与普通入手")
     book.add_argument("--batch",action="store_true",help="从 prep-trace --all 的整批结果选择一局")
     book.add_argument("--board",type=Path,required=True,help="小人模板目录")
     book.add_argument("--controls",type=Path,required=True,help="控件目录")
@@ -169,6 +174,14 @@ def main():
         from .prep_icon_review import build
         print(build(records(a.jobs),a.out,a.pages,a.items,a.bank,a.page).resolve())
         return
+    if a.op=="prep-elite-templates":
+        import cv2
+        from . import prep_elite_templates as elite_templates
+        from .prep_read import read_cues
+        cv2.setNumThreads(1)
+        samples=elite_templates.examples(records(a.jobs),records(a.labels),read_cues(a.cues)["ranks"])
+        print(elite_templates.save(elite_templates.build(samples),a.bank).resolve())
+        return
     if a.op=="prep-ledger":
         import cv2
         from .prep_ledger import scan as scan_ledger
@@ -178,7 +191,7 @@ def main():
                           shop=a.shop,studio=a.studio,ocr=not a.templates_only,recheck=a.recheck,dense=a.dense,
                           cards=a.cards,backups=a.backups,tokens=a.tokens,panel_font=a.panel_font,shop_font=a.shop_font,
                           item_icons=a.item_icons,item_sources=a.item_sources,
-                          source_badges=a.source_badges,source_coins=a.source_coins))
+                          source_badges=a.source_badges,source_coins=a.source_coins,elite_templates=a.elite_templates))
         return
     if a.op=="prep-review":
         from .prep_review import build

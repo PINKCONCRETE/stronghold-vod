@@ -16,7 +16,7 @@ from . import (prep_armory, prep_badges, prep_bridges, prep_contacts, prep_exits
                prep_pockets, prep_pointer, prep_press, prep_release, prep_replace, prep_spots, prep_targets,
                prep_titles, prep_trays)
 from .prep_contacts import actions, window
-from . import prep_bonus, prep_cashout, prep_continuity, prep_exchange, prep_proceeds
+from . import prep_bonus, prep_cashout, prep_continuity, prep_elite, prep_exchange, prep_proceeds
 from . import prep_pose_title
 from .prep_inventory import Inventory, catalogue, placement
 from .prep_loadout import effective_action, item_rules
@@ -339,7 +339,7 @@ def registration(board, view):
 
 
 def follow(book, row, views, gear, *, receipts=None, witnesses=None, rack=None, guard=None, settled=None,
-           chevron=None, token_contacts=(), rolls=None, item_sources=None):
+           chevron=None, token_contacts=(), rolls=None, item_sources=None, elite=None, tentative=()):
     """No access to the current opening. Preserve every drag, including cancellations."""
     entries = _ordered(row)
     if len({q["id"] for q in entries}) != len(entries):
@@ -383,9 +383,9 @@ def follow(book, row, views, gear, *, receipts=None, witnesses=None, rack=None, 
 
     def settle_until(limit):
         while scheduled and scheduled[0][0] < limit:
-            stamp, parent, proof = scheduled.pop(0)
+            stamp, settle, parent, proof = scheduled.pop(0)
             observe_until(stamp+.0001)
-            prep_continuity.settle(book, parent, proof)
+            settle(book, parent, proof)
         observe_until(limit)
 
     def advance(limit):
@@ -627,7 +627,7 @@ def follow(book, row, views, gear, *, receipts=None, witnesses=None, rack=None, 
             proof = witnesses[key]
             if not t < proof["times"][0] < proof["times"][-1] < limit:
                 raise ValueError("Out-of-order merge confirmation")
-            scheduled.append((proof["times"][-1], q, proof))
+            scheduled.append((proof["times"][-1], prep_continuity.settle, q, proof))
         previous = (key, view["after"]) if view and q["action"] in ("move", "drag") else None
         if view:
             if (not gap and not outcome["applied"] and q["action"] == "drag" and
@@ -662,6 +662,12 @@ def follow(book, row, views, gear, *, receipts=None, witnesses=None, rack=None, 
             view = {k: v for k, v in view.items() if k != "item_header"}
         step = dict(id=key, t_s=t, action=q["action"], before=before, after=book.freeze(),
                     evidence=view, **outcome)
+        if elite and step["basis"] == "merge" and step["applied"]:
+            visual = elite.read(row, *prep_elite.interval(row, entries, i, token_contacts))
+            step["elite_visual"] = visual
+            # Never let a hypothetical extra transaction supply its own proof.
+            if key not in tentative and key not in (witnesses or {}) and prep_elite.can_place(step, visual):
+                scheduled.append((visual["times"][-1], prep_elite.settle, step, visual))
         if source_history and (origin := source_history.record(raw, step)):
             step["item_source"] = origin
         recent_steps = recent_steps[-1:]+[step]
@@ -698,7 +704,7 @@ def reconnect(book, shot, row, old, bridges):
 
 
 def replay(group, tiers, items, *, bridges=None, receipts=None, rechecks=None, rack=None, guard=None, settled=None,
-           miracle_names=(), custom=None, chevron=None):
+           miracle_names=(), custom=None, chevron=None, elite=None):
     """Each tuple contains one trace, opening, paired observation set and optional gear."""
     previous, book, prior_key = None, None, None
     prior_gear = None
@@ -779,7 +785,7 @@ def replay(group, tiers, items, *, bridges=None, receipts=None, rechecks=None, r
             steps = list(follow(trial, augmented, views, gear, receipts=sales, witnesses=checks.get("witnesses"),
                                 rack=rack, guard=guard, settled=settled, chevron=chevron,
                                 token_contacts=checks.get("token_contacts", ()), rolls=checks.get("rolls"),
-                                item_sources=source_data))
+                                item_sources=source_data, elite=elite, tentative={q["id"] for q in extra}))
             if not extra:
                 break
             moves = {v["id"]: v for v in steps}
@@ -815,6 +821,13 @@ def replay(group, tiers, items, *, bridges=None, receipts=None, rechecks=None, r
                 candidates = prep_cascade.proposals(skipped, views, catalogue_limits(valid), initial)
                 valid = [v for v in valid if v in parents or v in candidates]
             extra = valid
+        if elite:
+            located = {v["promotion"]: v for v in book.landings}
+            events = _ordered(augmented)
+            for i, step in enumerate(steps):
+                if "elite_visual" in step:
+                    prep_elite.finish(elite, augmented, events, i, checks.get("token_contacts", ()),
+                                      step, located.get(step["id"]))
         final = book.freeze()
         row_out = dict(schema=1, game=g, round=n, source=row["source"], trace_key=row["key"],
                        board_key=row["board_key"], previous_key=prior_key,
@@ -884,7 +897,7 @@ def stats(rows):
 def scan(jobs, out, game, board, controls, settings, cues, chess, items, *, batch=False, gear=False, pointer=None,
          panels=False, shop=None, studio=None, ocr=True, recheck=False, dense=False, cards=None, backups=None,
          tokens=None, panel_font=None, item_icons=None, item_sources=False, source_badges=None, source_coins=None,
-         shop_font=None):
+         shop_font=None, elite_templates=None):
     if shop_font and not (studio and shop):
         raise ValueError("Shop title templates require --studio and --shop")
     if (source_badges or source_coins) and not item_sources:
@@ -976,6 +989,7 @@ def scan(jobs, out, game, board, controls, settings, cues, chess, items, *, batc
             model = LockMatcher(Path(board))
         return model
 
+    elite = prep_elite.Reader(elite_templates, get_cap, get_model, ranks, ui) if elite_templates else None
     guard = rack = settled = chevron = None
     if recheck:
         from . import prep_guard, prep_settle_probe
@@ -1107,9 +1121,13 @@ def scan(jobs, out, game, board, controls, settings, cues, chess, items, *, batc
         results = list(replay(rounds(), catalogue(chess), catalogue(items) if items else {},
                               bridges=bridges, receipts=receipts, rechecks=rechecks, rack=rack,
                               guard=guard, settled=settled, miracle_names=miracle_names(chess),
-                              custom=custom_tiers(chess, backups), chevron=chevron))
+                              custom=custom_tiers(chess, backups), chevron=chevron, elite=elite))
     finally:
         if cap is not None:
             cap.release()
     jsonl(folder/(f"prep_ledger-{game}.jsonl" if batch else "prep_ledger.jsonl"), results)
-    return stats(results)
+    summary = stats(results)
+    if elite:
+        summary["elite_visual"] = dict(Counter(s["elite_visual"]["status"] for r in results
+                                              for s in r["steps"] if "elite_visual" in s))
+    return summary

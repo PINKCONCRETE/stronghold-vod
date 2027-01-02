@@ -25,7 +25,8 @@ ASSETS = {
     "board": ("棋盘姿态", "poses.npz"), "version": ("游戏版本表", "chess.json"),
     "cues": ("费用与出售", ""), "gear": ("装备指针", ""), "band": ("策略选择", ""),
     "drafts": ("选择面板", ""), "font": ("标题字体", ""), "icons": ("物品图标", ""),
-    "badges": ("盟约徽标", ""), "coins": ("面额模板", ""), "cards": ("补充卡面", "")
+    "badges": ("盟约徽标", ""), "coins": ("面额模板", ""), "cards": ("补充卡面", ""),
+    "elite": ("精锐跨帧模板", "")
 }
 OPTIONS = ("templatesOnly", "compensate", "dense", "moves", "repair", "gear", "recheck",
            "itemSources", "choices", "through", "boardCoordinates")
@@ -162,6 +163,8 @@ class Presets:
             base = scope + studio + board + pure + bank + titles + ["--cues", paths["cues"], "--chess", paths["chess"]]
             trace = ["prep-trace", *base]
             ledger = ["prep-ledger", *base, "--shop", folder]
+            if self.has("elite"):
+                ledger.extend(["--elite-templates", paths["elite"]])
             review = ["prep-review", *scope, "--ledger", "--timeline"]
             if p["repair"]:
                 trace.append("--repair-drags")

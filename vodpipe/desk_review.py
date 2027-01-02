@@ -172,6 +172,20 @@ class Batch:
                   "credit_visible": "可见免费标记，待核对扣费"}
         if roll.get("status") in states:
             facts.append(["商店复查", states[roll["status"]]])
+        visual = track.get("elite_visual")
+        if visual:
+            effects = {"confirmed": "六帧动效与实例落点一致", "weak": "动效弱", "close": "候选分差小",
+                       "receipt": "更像普通入手", "cut": "视角变化", "short": "有效帧不足",
+                       "few_cells": "对照格不足", "copies": "普通副本不符", "occupied": "目标格不符",
+                       "tier": "费用牌不符", "identity": "小人名字冲突", "conflict": "动效与落点冲突",
+                       "unplaced": "尚无独立落点"}
+            facts.append(["精锐动效", effects.get(visual.get("status"), "待核对")])
+            if visual.get("support"):
+                facts.append(["更换取帧起点", f'{len(visual["support"])} 组与原落点一致'])
+                visual = next(p for p in visual["offsets"] if p["start"] in visual["support"])
+            ranks = [f'{v["slot"]} · {v["score"]:.3f}' for v in visual.get("top", [])]
+            if ranks:
+                facts.append(["模板分", " / ".join(ranks)])
         source = track.get("item_source") or {}
         for item in source.get("items", [])[:3]:
             lines = [item.get("source"), item.get("slot"), item.get("ref")]

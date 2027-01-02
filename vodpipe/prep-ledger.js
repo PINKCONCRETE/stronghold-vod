@@ -61,7 +61,8 @@ tracker=(()=>{
   sale_sequence:"连续出售，逐张比对弹窗和整组离场格",sale_after_gain:"刚取得的卡片随即离场",
   sale_by_cursor:"同格指针、同名卡离场与收入吻合，未读到出售框",sale_before_roll:"短暂出售框，到账后随即刷新",
   delayed_merge:"购买凭据补齐，在此处结算",pose:"合成后小人",drag_name:"后续拖动读名",
-  surviving_slot:"原格持续留人，推测落点",delayed_receipt:"延迟购买凭据",reward_plaques:"奖励面板后方连续四帧保留原格"
+  surviving_slot:"原格持续留人，推测落点",delayed_receipt:"延迟购买凭据",reward_plaques:"奖励面板后方连续四帧保留原格",
+  temporal_pose:"跨帧动效和小人名字同时吻合"
  };
  const hints={direction_conflict:"朝向有冲突",name_from_pose:"小人补名",name_from_queue:"队列补名",name_from_glyph:"单字模板",
   name_from_detail:"详情字形补名",exchange_back:"相邻两次换回",
@@ -224,7 +225,7 @@ tracker=(()=>{
   pair:paired,direction:q=>bound(q)&&q.track.facing,
   conflict:q=>q.track?.flags.includes("direction_conflict")||affected(q)?.some(x=>!x.shield&&facingDiff(x)),
   shield:q=>affected(q)?.some(x=>x.shield&&facingDiff(x)),
-  swap:q=>bound(q)&&q.track.verb==="swap",history:q=>q.track?.applied,indirect:q=>q.automatic&&landing(q)?.basis!=="pose",
+  swap:q=>bound(q)&&q.track.verb==="swap",history:q=>q.track?.applied,indirect:q=>q.automatic&&!["pose","temporal_pose"].includes(landing(q)?.basis),
   sold:q=>["sell","sale_window"].includes(q.action)&&q.track?.applied,replaced:q=>q.track?.basis==="sale_refilled",
   receipt:q=>q.track?.flags.includes("receipt_from_queue"),
   press:q=>q.track?.flags.includes("origin_from_pointer"),turn:q=>bound(q)&&q.track.verb==="turn",
@@ -639,6 +640,16 @@ tracker=(()=>{
     if(land.proof?.hand_match)msg.push("备战区多帧费用和小人模板一致");
     if(t.basis==="merge")msg[0]="达到合成份数";
    }else msg.push("尚未确认精锐落点")
+   if(t.elite_visual){
+    const v=t.elite_visual;
+    const reason={confirmed:"六帧动效与实例落点一致",weak:"动效弱",close:"相邻候选分差小",receipt:"更像普通入手",
+     cut:"视角变化",short:"有效帧不足",few_cells:"对照格不足",copies:"普通副本不符",occupied:"目标格不符",
+     tier:"费用牌不符",identity:"小人名字冲突",conflict:"动效与落点冲突",unplaced:"尚无独立落点"};
+    msg.push(reason[v.status]||"动效待核");
+    const show=v.support?.length?v.offsets.find(p=>p.start===v.support[0]):v;
+    if(show!==v)msg.push("更换取帧起点后 "+v.support.length+" 组与原落点一致");
+    if(show.top.length)msg.push("模板分 "+show.top.map(x=>spot(x.slot)+" "+x.score.toFixed(3)).join(" / "));
+   }
   }
   const body=msg.join("　·　");
   text.textContent=body;detail.append(el("strong","队列　"),el("span",body));

@@ -269,7 +269,7 @@ def timeline(data):
                        "other", "target", "verb", "origin", "dest", "return_to", "facing", "pair",
                        "names", "sources", "promotion", "gap", "flags", "effective_s",
                         "replaced_ref", "replacement", "use_receipt", "overflow_return", "detail_name",
-                        "title_hint") if k in step})
+                        "title_hint", "elite_visual") if k in step})
                 if q["id"] in landings:
                     rel["landing"] = landings[q["id"]]
             yield dict(schema=1, profile=data["profile"], game=data["game"], round=r["n"],
